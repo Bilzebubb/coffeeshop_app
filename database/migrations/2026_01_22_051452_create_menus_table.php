@@ -26,7 +26,7 @@ return new class extends Migration
         $table->decimal('rating', 2, 1)->default(0);
         $table->integer('review_count')->default(0);
         $table->integer('calories')->nullable();
-        $table->integer('prepation_time')->nullable();
+        $table->integer('preparation_time')->nullable();
 
         $table->longText('ingredients')->nullable();
         $table->longText('customizations')->nullable();

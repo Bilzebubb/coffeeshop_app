@@ -1,149 +1,137 @@
-@extends('layouts.app')
-
-@section('title', 'Order Online - Cafein Holic')
+@extends('layouts.customer') @section('title', 'Order Online - Cafein Holic')
 
 @section('content')
-    <!-- Order Hero -->
     <section class="hero-section" style="background-image: linear-gradient(rgba(60, 42, 33, 0.9), rgba(60, 42, 33, 0.9)), url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80'); padding: 6rem 0;">
         <div class="container">
             <div class="row justify-content-center text-center">
                 <div class="col-lg-8">
-                    <h1 class="display-4 fw-bold mb-3">Order Online</h1>
-                    <p class="lead mb-0">Get your favorite coffee delivered or ready for pickup</p>
+                    <h1 class="display-4 fw-bold mb-3 text-white">Order Online</h1>
+                    <p class="lead mb-0 text-white-50">Dapatkan kopi favoritmu di meja atau diantar ke rumah</p>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Order Form -->
     <section class="py-5">
         <div class="container">
             <div class="row justify-content-center">
                 <div class="col-lg-10">
                     <div class="card border-0 shadow-lg rounded-3 overflow-hidden">
                         <div class="row g-0">
-                            <!-- Order Summary Sidebar -->
-                            <div class="col-lg-5 bg-brown-dark text-cream p-4">
-                                <h3 class="fw-bold mb-4"><i class="bi bi-cart3 me-2"></i> Your Order</h3>
+                            
+                            <div class="col-lg-5 p-4" style="background-color: #3C2A21; color: #F7F3E9;">
+                                <h3 class="fw-bold mb-4"><i class="bi bi-cart3 me-2"></i> Keranjang Anda</h3>
                                 
                                 <div class="order-items mb-4">
-                                    <!-- Sample order items -->
-                                    <div class="order-item d-flex justify-content-between mb-3 pb-3 border-bottom border-cream-light">
-                                        <div>
-                                            <h6 class="fw-bold mb-1">Artisan Cold Brew</h6>
-                                            <small class="text-beige">Quantity: 1</small>
+                                    @php
+                                        $total = 0;
+                                        $cart = session('cart') ?? [];
+                                    @endphp
+
+                                    @forelse ($cart as $id => $details)
+                                        @php $total += $details['price'] * $details['quantity']; @endphp
+                                        <div class="order-item d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom border-secondary">
+                                            <div>
+                                                <h6 class="fw-bold mb-1">{{ $details['name'] }}</h6>
+                                                <small class="text-muted">Qty: {{ $details['quantity'] }} x Rp {{ number_format($details['price'], 0, ',', '.') }}</small>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-3">
+                                                <span class="fw-bold">Rp {{ number_format($details['price'] * $details['quantity'], 0, ',', '.') }}</span>
+                                                <form action="{{ route('cart.remove', $id) }}" method="POST" class="m-0">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger border-0"><i class="bi bi-trash"></i></button>
+                                                </form>
+                                            </div>
                                         </div>
-                                        <span class="fw-bold">$5.50</span>
-                                    </div>
-                                    <div class="order-item d-flex justify-content-between mb-3 pb-3 border-bottom border-cream-light">
-                                        <div>
-                                            <h6 class="fw-bold mb-1">Croissant</h6>
-                                            <small class="text-beige">Quantity: 2</small>
+                                    @empty
+                                        <div class="text-center text-muted py-3">
+                                            <i class="bi bi-cart-x fs-1 d-block mb-2"></i>
+                                            Keranjangmu masih kosong.
                                         </div>
-                                        <span class="fw-bold">$8.00</span>
-                                    </div>
+                                    @endforelse
                                 </div>
-                                
+
                                 <div class="order-summary">
                                     <div class="d-flex justify-content-between mb-2">
                                         <span>Subtotal</span>
-                                        <span>$13.50</span>
+                                        <span>Rp {{ number_format($total, 0, ',', '.') }}</span>
                                     </div>
-                                    <div class="d-flex justify-content-between mb-2">
-                                        <span>Delivery Fee</span>
-                                        <span>$2.50</span>
+                                    <div class="d-flex justify-content-between mb-2" id="deliveryFeeDisplay" style="display: none !important;">
+                                        <span>Ongkos Kirim</span>
+                                        <span>Rp 15.000</span>
                                     </div>
-                                    <div class="d-flex justify-content-between mb-3 fw-bold fs-5">
+                                    <div class="d-flex justify-content-between mb-3 fw-bold fs-5 pt-3 border-top border-secondary">
                                         <span>Total</span>
-                                        <span>$16.00</span>
-                                    </div>
-                                </div>
-                                
-                                <div class="mt-4">
-                                    <div class="form-check mb-2">
-                                        <input class="form-check-input" type="radio" name="deliveryOption" id="pickup" checked>
-                                        <label class="form-check-label" for="pickup">
-                                            <i class="bi bi-shop me-2"></i> Pickup in Store
-                                        </label>
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="radio" name="deliveryOption" id="delivery">
-                                        <label class="form-check-label" for="delivery">
-                                            <i class="bi bi-truck me-2"></i> Home Delivery
-                                        </label>
+                                        <span id="totalPriceDisplay">Rp {{ number_format($total, 0, ',', '.') }}</span>
                                     </div>
                                 </div>
                             </div>
                             
-                            <!-- Form Section -->
-                            <div class="col-lg-7 p-4">
-                                <h3 class="fw-bold mb-4 text-brown">Delivery Information</h3>
+                            <div class="col-lg-7 p-4 bg-white">
+                                <h3 class="fw-bold mb-4 text-brown" style="color: #5C3D2E;">Detail Pesanan</h3>
                                 
-                                <form class="needs-validation" novalidate>
-                                    <div class="row g-3">
-                                        <div class="col-md-6">
-                                            <label for="firstName" class="form-label">First Name *</label>
-                                            <input type="text" class="form-control" id="firstName" required>
-                                            <div class="invalid-feedback">
-                                                Please enter your first name.
+                                <form action="{{ route('order.store') }}" method="POST" id="checkoutForm">
+                                    @csrf
+                                    
+                                    <div class="mb-4 p-3 bg-light rounded-3 border">
+                                        <label class="form-label fw-bold mb-3 d-block">Pilih Layanan *</label>
+                                        <div class="row g-3">
+                                            <div class="col-6">
+                                                <input type="radio" class="btn-check" name="order_type" id="typeDineIn" value="dine_in" checked autocomplete="off">
+                                                <label class="btn btn-outline-secondary w-100 py-3 text-start d-flex align-items-center" for="typeDineIn">
+                                                    <i class="bi bi-shop fs-4 me-3"></i>
+                                                    <div>
+                                                        <strong>Makan di Tempat</strong><br>
+                                                        <small>Dine-in</small>
+                                                    </div>
+                                                </label>
+                                            </div>
+                                            <div class="col-6">
+                                                <input type="radio" class="btn-check" name="order_type" id="typeOnline" value="online" autocomplete="off">
+                                                <label class="btn btn-outline-secondary w-100 py-3 text-start d-flex align-items-center" for="typeOnline">
+                                                    <i class="bi bi-bicycle fs-4 me-3"></i>
+                                                    <div>
+                                                        <strong>Pesan Antar</strong><br>
+                                                        <small>Delivery</small>
+                                                    </div>
+                                                </label>
                                             </div>
                                         </div>
-                                        <div class="col-md-6">
-                                            <label for="lastName" class="form-label">Last Name *</label>
-                                            <input type="text" class="form-control" id="lastName" required>
+                                    </div>
+
+                                    <div class="row g-3">
+                                        <div class="col-12" id="dineInFields">
+                                            <label for="table_number" class="form-label fw-bold">Nomor Meja *</label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="bi bi-hash"></i></span>
+                                                <input type="text" class="form-control form-control-lg" name="table_number" id="table_number" placeholder="Contoh: 05">
+                                            </div>
+                                            <small class="text-muted">Isi dengan nomor mejamu sekarang.</small>
                                         </div>
                                         
-                                        <div class="col-12">
-                                            <label for="phone" class="form-label">Phone Number *</label>
-                                            <input type="tel" class="form-control" id="phone" required>
+                                        <div class="col-12 d-none" id="onlineFields">
+                                            <label for="delivery_address" class="form-label fw-bold">Alamat Pengiriman *</label>
+                                            <textarea class="form-control" name="delivery_address" id="delivery_address" rows="3" placeholder="Masukkan alamat lengkap (Jalan, RT/RW, Patokan)..."></textarea>
                                         </div>
                                         
-                                        <div class="col-12">
-                                            <label for="email" class="form-label">Email Address *</label>
-                                            <input type="email" class="form-control" id="email" required>
-                                        </div>
-                                        
-                                        <div class="col-12">
-                                            <label for="address" class="form-label">Delivery Address</label>
-                                            <textarea class="form-control" id="address" rows="2"></textarea>
-                                        </div>
-                                        
-                                        <div class="col-md-6">
-                                            <label for="date" class="form-label">Preferred Date</label>
-                                            <input type="date" class="form-control" id="date">
-                                        </div>
-                                        
-                                        <div class="col-md-6">
-                                            <label for="time" class="form-label">Preferred Time</label>
-                                            <select class="form-select" id="time">
-                                                <option selected>Select time</option>
-                                                <option>8:00 AM</option>
-                                                <option>9:00 AM</option>
-                                                <option>10:00 AM</option>
-                                                <option>11:00 AM</option>
-                                            </select>
-                                        </div>
-                                        
-                                        <div class="col-12">
-                                            <label for="notes" class="form-label">Special Instructions</label>
-                                            <textarea class="form-control" id="notes" rows="3" placeholder="Any special requests or dietary restrictions..."></textarea>
+                                        <div class="col-12 mt-4">
+                                            <label for="notes" class="form-label fw-bold">Catatan Khusus (Opsional)</label>
+                                            <textarea class="form-control" name="notes" id="notes" rows="2" placeholder="Contoh: Es dipisah, gula sedikit..."></textarea>
                                         </div>
                                         
                                         <div class="col-12 mt-4">
                                             <div class="form-check">
                                                 <input class="form-check-input" type="checkbox" id="terms" required>
                                                 <label class="form-check-label" for="terms">
-                                                    I agree to the <a href="#" class="text-brown">terms and conditions</a>
+                                                    Saya setuju dengan <a href="#" style="color: #B85C38;">syarat dan ketentuan</a>
                                                 </label>
-                                                <div class="invalid-feedback">
-                                                    You must agree before submitting.
-                                                </div>
                                             </div>
                                         </div>
                                         
                                         <div class="col-12 mt-4">
-                                            <button type="submit" class="btn btn-brown w-100 py-3 rounded-pill">
-                                                <i class="bi bi-check-circle me-2"></i> Place Order
+                                            <button type="submit" class="btn w-100 py-3 rounded-pill text-white fw-bold" style="background-color: #B85C38;">
+                                                <i class="bi bi-check-circle me-2"></i> Konfirmasi & Pesan
                                             </button>
                                         </div>
                                     </div>
@@ -155,4 +143,66 @@
             </div>
         </div>
     </section>
+
+    <style>
+        .btn-check:checked + .btn-outline-secondary {
+            background-color: #f7f3e9;
+            border-color: #B85C38;
+            color: #5C3D2E;
+        }
+        .btn-check:checked + .btn-outline-secondary i {
+            color: #B85C38;
+        }
+    </style>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const typeDineIn = document.getElementById('typeDineIn');
+            const typeOnline = document.getElementById('typeOnline');
+            
+            const dineInFields = document.getElementById('dineInFields');
+            const onlineFields = document.getElementById('onlineFields');
+            
+            const inputTable = document.getElementById('table_number');
+            const inputAddress = document.getElementById('delivery_address');
+            
+            const deliveryFeeDisplay = document.getElementById('deliveryFeeDisplay');
+            const totalPriceDisplay = document.getElementById('totalPriceDisplay');
+            
+            const basePrice = {{ $total }};
+            const deliveryFee = 15000;
+
+            function toggleFields() {
+                if (typeDineIn.checked) {
+                    // Tampilan Dine In
+                    dineInFields.classList.remove('d-none');
+                    onlineFields.classList.add('d-none');
+                    
+                    inputTable.setAttribute('required', 'required');
+                    inputAddress.removeAttribute('required');
+                    
+                    // Sembunyikan Ongkir
+                    deliveryFeeDisplay.style.setProperty('display', 'none', 'important');
+                    totalPriceDisplay.textContent = 'Rp ' + basePrice.toLocaleString('id-ID');
+                } else {
+                    // Tampilan Online
+                    onlineFields.classList.remove('d-none');
+                    dineInFields.classList.add('d-none');
+                    
+                    inputTable.removeAttribute('required');
+                    inputAddress.setAttribute('required', 'required');
+                    
+                    // Munculkan Ongkir
+                    deliveryFeeDisplay.style.setProperty('display', 'flex', 'important');
+                    totalPriceDisplay.textContent = 'Rp ' + (basePrice + deliveryFee).toLocaleString('id-ID');
+                }
+            }
+
+            typeDineIn.addEventListener('change', toggleFields);
+            typeOnline.addEventListener('change', toggleFields);
+            
+            // Run on load
+            toggleFields();
+        });
+    </script>
 @endsection

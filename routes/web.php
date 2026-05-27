@@ -1,39 +1,79 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\Auth\RegisterController;
-use App\Http\Controllers\Admin\DashboardController;
+use Illuminate\Support\Facades\Auth;
+
+// Panggil Controller untuk Pelanggan
 use App\Http\Controllers\MenuController;
-use App\Models\Menu;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\OrderController;
 
-Route::get('/login', [LoginController::class, 'show'])->name('login');
-Route::post('/login', [LoginController::class, 'authenticate']);
+// Panggil Controller untuk Admin (Gunakan alias 'as' agar nama tidak bentrok)
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\MenuController as AdminMenuController;
+use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 
-Route::get('/register', [RegisterController::class, 'show'])
-->name('register');
-Route::post('/register', [RegisterController::class, 'store']);
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+*/
 
-Route::post('/logout', [LoginController::class, 'logout'])
-->middleware('auth')
-->name('logout');
+// Route otentikasi bawaan Laravel (Login, Register, Logout)
+// Catatan: Jika kamu pakai Laravel UI, biarkan baris ini. 
+// Jika pakai Laravel Breeze, biasanya ada require __DIR__.'/auth.php'; di paling bawah.
+Auth::routes([
+    'reset' => false,   // Matikan fitur lupa password
+    'confirm' => false, // Matikan fitur konfirmasi password
+    'verify' => false,  // Matikan fitur verifikasi email
+]);
 
-Route::get('/', fn () => view('welcome'));
+// ==========================================
+// 1. RUTE PUBLIK (Bisa diakses tanpa login)
+// ==========================================
 
-Route::get('/home', fn () => view('home', [
-    'featuredItems' => [],
-]))->name('home');
+// Halaman Statis
+Route::get('/', function () { return view('home'); });
+Route::get('/home', function () { return view('home'); })->name('home');
+Route::get('/about', function () { return view('about'); })->name('about');
+Route::get('/contact', function () { return view('contact'); })->name('contact');
 
-Route::get('/menu', [MenuController::class, 'index'])->name('menu');
+// Katalog Menu Pelanggan
+Route::get('/menu', [MenuController::class, 'index'])->name('menu.index');
 
-Route::get('/order/form', fn () => view('order.form'));
+// Sistem Keranjang Belanja (Disimpan di Session)
+Route::post('/cart/add/{id}', [CartController::class, 'add'])->name('cart.add');
+Route::delete('/cart/remove/{id}', [CartController::class, 'remove'])->name('cart.remove');
 
-Route::get('/reservation', fn () => view('reservation'));
 
-Route::get('/about', fn() =>view('about'));
+// ==========================================
+// 2. RUTE PELANGGAN (Wajib Login)
+// ==========================================
+Route::middleware(['auth'])->group(function () {
+    
+    // Proses Checkout
+    Route::get('/order/form', [OrderController::class, 'form'])->name('order.form');
+    Route::post('/order/store', [OrderController::class, 'store'])->name('order.store');
+    
+    // Lihat Riwayat Pesanan
+    Route::get('/orders', [OrderController::class, 'index'])->name('order.history');
+    
+});
 
-Route::get('/contact', fn () => view('contact'));
 
-Route::get('admin/dashboard', [DashboardController::class, 'index'])
-->middleware(['auth', 'isAdmin'])
-->name('admin.dashboard');
+// ==========================================
+// 3. RUTE ADMIN (Wajib Login Area Admin)
+// ==========================================
+Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () {
+    
+    // Halaman Dashboard Utama
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    
+    // CRUD Kelola Menu (Otomatis membuat rute index, create, store, edit, update, destroy)
+    Route::resource('menus', AdminMenuController::class);
+    
+    // Kelola Pesanan Masuk
+    Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
+    Route::patch('/orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.update_status');
+    
+});

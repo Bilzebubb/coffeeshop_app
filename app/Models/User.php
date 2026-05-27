@@ -19,7 +19,7 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
-        'email',
+        'username',
         'password',
         'phone',
         'is_admin',
@@ -50,5 +50,9 @@ class User extends Authenticatable
             'is_admin' => 'boolean',
             'preferences' => 'array',
         ];
+    }
+    public function orders()
+    {
+        return $this->hasMany(Order::class);
     }
 }

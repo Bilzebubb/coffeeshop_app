@@ -3,47 +3,38 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Foundation\Auth\AuthenticatesUsers; // 1. PASTIKAN IMPORT INI ADA
 
 class LoginController extends Controller
 {
-    public function show()
+    /*
+    |--------------------------------------------------------------------------
+    | Login Controller
+    |--------------------------------------------------------------------------
+    |
+    | Controller ini menangani otentikasi pengguna ke aplikasi dan
+    | mengarahkan mereka ke halaman beranda. Driver/trait bawaan
+    | digunakan untuk menyediakan fungsi ini tanpa perlu mengetik manual.
+    |
+    */
+
+    use AuthenticatesUsers; // 2. PASTIKAN BARIS INI ADA DI DALAM CLASS
+
+    /**
+     * Tempat mengarahkan pengguna setelah login berhasil.
+     *
+     * @var string
+     */
+    protected $redirectTo = '/home';
+
+    /**
+     * Membuat instance controller baru.
+     *
+     * @return void
+     */
+    public function __construct()
     {
-        return view('auth.login');
-    }
-
-    public function authenticate(Request $request)
-    {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required'],
-        ]);
-
-        if (Auth::attempt($credentials)){
-            $request->session()->regenerate();
-
-            if (Auth::user()->is_admin){
-                return redirect()->route('admin.dashboard')->with('success', 'Selamat datang Admin');
-            }
-            return redirect('/')->with('success', 'Login berhasil');
-        }
-
-        return back()->withErrors([
-            'email' => 'Email atau password salah',
-        ]);
-
-    }
-
-    public function logout(Request $request)
-    {
-        Auth::logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect('/login');
+        // Hanya pengunjung yang belum login yang bisa mengakses halaman ini
+        $this->middleware('guest')->except('logout');
     }
 }
-
-?>
