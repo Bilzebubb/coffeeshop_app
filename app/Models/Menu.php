@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Menu extends Model
 {
     use HasFactory;
+
+    public const CATEGORIES = ['coffee' => 'Kopi', 'tea' => 'Teh'];
 
     protected $fillable = [
         'name',
@@ -23,16 +26,26 @@ class Menu extends Model
         'calories',
         'preparation_time',
         'ingredients',
-        'customizations'
+        'customizations',
     ];
 
     protected $casts = [
         'is_featured' => 'boolean',
         'is_popular' => 'boolean',
         'is_new' => 'boolean',
-        'price' => 'decimal:2',
+        'price' => 'integer',
         'rating' => 'decimal:1',
         'ingredients' => 'array',
-        'customizations' => 'array'
+        'customizations' => 'array',
     ];
+
+    // Gambar bisa berupa URL (dari seeder) atau path upload di disk public.
+    protected function imageUrl(): Attribute
+    {
+        return Attribute::get(fn () => match (true) {
+            ! $this->image => null,
+            str_starts_with($this->image, 'http') => $this->image,
+            default => asset('storage/'.$this->image),
+        });
+    }
 }

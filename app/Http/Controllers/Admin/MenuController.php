@@ -3,33 +3,25 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Menu;
 use App\Http\Requests\Admin\StoreMenuRequest;
-use Illuminate\Http\Request;
+use App\Models\Menu;
+use Illuminate\Support\Facades\Storage;
 
 class MenuController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
         $menus = Menu::latest()->get();
+
         return view('admin.menus.index', compact('menus'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        return view('admin.menus.create');
+        return view('admin.menus.create', ['menu' => new Menu]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(StoreMenuRequestRequest $request)
+    public function store(StoreMenuRequest $request)
     {
         $data = $request->validated();
 
@@ -42,35 +34,40 @@ class MenuController extends Controller
         return redirect()->route('admin.menus.index')->with('success', 'Menu berhasil ditambahkan!');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function edit(Menu $menu)
     {
-        //
+        return view('admin.menus.edit', compact('menu'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(StoreMenuRequest $request, Menu $menu)
     {
-        //
+        $data = $request->validated();
+
+        if ($request->hasFile('image')) {
+            $this->deleteImage($menu);
+            $data['image'] = $request->file('image')->store('menus', 'public');
+        } else {
+            unset($data['image']);
+        }
+
+        $menu->update($data);
+
+        return redirect()->route('admin.menus.index')->with('success', 'Menu berhasil diperbarui!');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function destroy(Menu $menu)
     {
-        //
+        $this->deleteImage($menu);
+        $menu->delete();
+
+        return redirect()->route('admin.menus.index')->with('success', 'Menu berhasil dihapus!');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    // Gambar seeder berupa URL eksternal, jadi hanya file upload yang dihapus dari storage.
+    private function deleteImage(Menu $menu): void
     {
-        //
+        if ($menu->image && ! str_starts_with($menu->image, 'http')) {
+            Storage::disk('public')->delete($menu->image);
+        }
     }
 }

@@ -1,93 +1,66 @@
 @extends('layouts.admin')
 
-@section('title', 'Kelola Menu')
+@section('title', 'Menu')
 
 @section('content')
-<div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
-        <h2 class="mb-0">Daftar Menu</h2>
-        <a href="{{ route('admin.menus.create') }}" class="btn btn-primary shadow-sm">
-            <i class="bi bi-plus-lg me-1"></i> Tambah Menu Baru
-        </a>
-    </div>
-
-    @if (session('success'))
-        <div class="aler alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle me-2"></i> {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
-    <div class="card shadow-sm border-0">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0 align-middle">
-                    <thead class="table-dark">
-                        <tr>
-                            <th width="5%" class="text-center">No</th>
-                            <th width="10%">Foto</th>
-                            <th width="20%">Nama Menu</th>
-                            <th width="15%">Kategori</th>
-                            <th width="15%">Harga</th>
-                            <th width="20%">Deskripsi Singkat</th>
-                            <th width="15%" class="text-center">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($menus as $index => $menu)
-                        <tr>
-                            <td class="text-center">{{ $index + 1 }}</td>
-                            <td>
-                                @if ($menu->image)
-                                    <img src="{{ asset('storage/' . $menu->image) }}" alt="{{ $menu->name }}" class="img-thumbnail" style="width: 60px; height: 60px; object-fit: cover;">
-                                @else
-                                    <div class="bg-secondary text-white d-flex align-items-center justfy-content-center rounded" style="width: 60px; height: 60px;">
-                                        <i class="bi bi-image text-muted fs-4"></i>
-                                    </div>
-                                @endif
-                            </td>
-                            <td class="fw-bold">{{ $menu->name }}</td>
-                            <td>
-                                <span class="badge {{ $menu->category == 'coffee' ? 'bg-brown' : ($menu->category == 'tea' ? 'bg-success' : 'bg-warning text-dark') }}">
-                                    {{ ucfirst($menu->category) }}
-                                </span>
-                            </td>
-                            <td>Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
-                            <td class="text-truncate" style="max-width: 150px">
-                                {{ $menu->description ?? '-' }}
-                            </td>
-                            <td class="text-center">
-                                <a href="{{ route('admin.menus.edit', $menu->id) }}" class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-
-                                <form action="{{ route('admin.menus.destroy', $menu->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus menu ini?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                        @empty
-                        <tr>
-                            <td colspan="7" class="text-center py-4 text-muted">
-                                <i class="bi bi-inbox fs-2 d-block mb-2"></i>
-                                Belum ada data menu. Silahkan tambah menu baru.
-                            </td>
-                        </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="judul mb-0">Menu</h1>
+    <a href="{{ route('admin.menus.create') }}" class="tombol"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Menu</a>
 </div>
 
-<style>
-    .bg-brown {
-        background-color: #5C3D2E !important;
-    }
-</style>
+<div class="panel panel-tepi di-kertas p-0 overflow-hidden">
+    <div class="table-responsive">
+        <table class="tabel">
+            <thead>
+                <tr>
+                    <th>Menu</th>
+                    <th>Kategori</th>
+                    <th class="kanan">Harga</th>
+                    <th>Label</th>
+                    <th class="kanan">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($menus as $menu)
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                @if ($menu->image_url)
+                                    <img src="{{ $menu->image_url }}" alt="" style="width: 56px; height: 56px; object-fit: cover; border-radius: 50%; border: 2px solid var(--tinta);">
+                                @else
+                                    <span class="d-grid di-toska rounded-circle" style="width: 56px; height: 56px; place-items: center;" aria-hidden="true"><i class="bi bi-cup-hot"></i></span>
+                                @endif
+                                <div>
+                                    <div class="fw-bold">{{ $menu->name }}</div>
+                                    <div class="small teks-lembut">{{ Str::limit($menu->description, 60) ?: '–' }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ App\Models\Menu::CATEGORIES[$menu->category] ?? $menu->category }}</td>
+                        <td class="kanan harga fw-bold">Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1">
+                                @if ($menu->is_featured)<span class="label-menu">Andalan</span>@endif
+                                @if ($menu->is_popular)<span class="label-menu label-populer">Favorit</span>@endif
+                                @if ($menu->is_new)<span class="label-menu label-baru">Baru</span>@endif
+                            </div>
+                        </td>
+                        <td class="kanan">
+                            <div class="d-inline-flex gap-2">
+                                <a href="{{ route('admin.menus.edit', $menu) }}" class="tombol tombol-kecil tombol-garis">Ubah</a>
+                                <form action="{{ route('admin.menus.destroy', $menu) }}" method="POST" class="m-0" onsubmit="return confirm('Hapus {{ addslashes($menu->name) }} dari menu?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="tombol tombol-kecil tombol-merah">Hapus</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="5" class="text-center py-5 teks-lembut">Belum ada menu. Tambahkan menu pertama.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
 @endsection

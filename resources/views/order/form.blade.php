@@ -1,208 +1,143 @@
-@extends('layouts.customer') @section('title', 'Order Online - Cafein Holic')
+@extends('layouts.customer')
+
+@section('title', 'Keranjang & Checkout')
 
 @section('content')
-    <section class="hero-section" style="background-image: linear-gradient(rgba(60, 42, 33, 0.9), rgba(60, 42, 33, 0.9)), url('https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80'); padding: 6rem 0;">
-        <div class="container">
-            <div class="row justify-content-center text-center">
-                <div class="col-lg-8">
-                    <h1 class="display-4 fw-bold mb-3 text-white">Order Online</h1>
-                    <p class="lead mb-0 text-white-50">Dapatkan kopi favoritmu di meja atau diantar ke rumah</p>
-                </div>
+@php
+    $cart = session('cart', []);
+    $subtotal = collect($cart)->sum(fn ($i) => $i['price'] * $i['quantity']);
+    $isOnline = old('order_type') === 'online';
+@endphp
+
+<section class="bagian-rapat">
+    <div class="container">
+        <h1 class="judul mb-4">Keranjang</h1>
+
+        @if (empty($cart))
+            <div class="panel panel-tepi di-kertas text-center py-5">
+                <i class="bi bi-bag fs-1 d-block mb-2" aria-hidden="true"></i>
+                <p class="fw-bold mb-1">Keranjangmu masih kosong.</p>
+                <p class="teks-lembut mb-4">Pilih kopi atau teh dulu dari menu.</p>
+                <a href="{{ route('menu.index') }}" class="tombol">Lihat Menu</a>
             </div>
-        </div>
-    </section>
-
-    <section class="py-5">
-        <div class="container">
-            <div class="row justify-content-center">
-                <div class="col-lg-10">
-                    <div class="card border-0 shadow-lg rounded-3 overflow-hidden">
-                        <div class="row g-0">
-                            
-                            <div class="col-lg-5 p-4" style="background-color: #3C2A21; color: #F7F3E9;">
-                                <h3 class="fw-bold mb-4"><i class="bi bi-cart3 me-2"></i> Keranjang Anda</h3>
-                                
-                                <div class="order-items mb-4">
-                                    @php
-                                        $total = 0;
-                                        $cart = session('cart') ?? [];
-                                    @endphp
-
-                                    @forelse ($cart as $id => $details)
-                                        @php $total += $details['price'] * $details['quantity']; @endphp
-                                        <div class="order-item d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom border-secondary">
-                                            <div>
-                                                <h6 class="fw-bold mb-1">{{ $details['name'] }}</h6>
-                                                <small class="text-muted">Qty: {{ $details['quantity'] }} x Rp {{ number_format($details['price'], 0, ',', '.') }}</small>
-                                            </div>
-                                            <div class="d-flex align-items-center gap-3">
-                                                <span class="fw-bold">Rp {{ number_format($details['price'] * $details['quantity'], 0, ',', '.') }}</span>
-                                                <form action="{{ route('cart.remove', $id) }}" method="POST" class="m-0">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger border-0"><i class="bi bi-trash"></i></button>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    @empty
-                                        <div class="text-center text-muted py-3">
-                                            <i class="bi bi-cart-x fs-1 d-block mb-2"></i>
-                                            Keranjangmu masih kosong.
-                                        </div>
-                                    @endforelse
-                                </div>
-
-                                <div class="order-summary">
-                                    <div class="d-flex justify-content-between mb-2">
-                                        <span>Subtotal</span>
-                                        <span>Rp {{ number_format($total, 0, ',', '.') }}</span>
+        @else
+            <div class="row g-4">
+                <div class="col-lg-5 order-lg-last">
+                    <div class="panel panel-list di-tinta">
+                        <h2 class="judul-kecil mb-3" style="color: var(--kuning);">Pesananmu</h2>
+                        <ul class="list-unstyled mb-0">
+                            @foreach ($cart as $id => $item)
+                                <li class="d-flex align-items-center justify-content-between gap-3 py-2 {{ $loop->first ? '' : 'border-top' }}" style="border-color: rgba(255,248,236,.25) !important;">
+                                    <div class="flex-grow-1">
+                                        <div class="fw-bold">{{ $item['name'] }}</div>
+                                        <div class="small harga" style="color: #e6dccb;">Rp {{ number_format($item['price'], 0, ',', '.') }} / item</div>
                                     </div>
-                                    <div class="d-flex justify-content-between mb-2" id="deliveryFeeDisplay" style="display: none !important;">
-                                        <span>Ongkos Kirim</span>
-                                        <span>Rp 15.000</span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <form action="{{ route('cart.decrease', $id) }}" method="POST" class="m-0">
+                                            @csrf
+                                            <button type="submit" class="tombol tombol-ikon tombol-garis" aria-label="Kurangi {{ $item['name'] }}"><i class="bi bi-dash-lg" aria-hidden="true"></i></button>
+                                        </form>
+                                        <span class="fw-bold angka" style="min-width: 1.5rem; text-align: center;">{{ $item['quantity'] }}</span>
+                                        <form action="{{ route('cart.add', $id) }}" method="POST" class="m-0">
+                                            @csrf
+                                            <button type="submit" class="tombol tombol-ikon" aria-label="Tambah {{ $item['name'] }}"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+                                        </form>
                                     </div>
-                                    <div class="d-flex justify-content-between mb-3 fw-bold fs-5 pt-3 border-top border-secondary">
-                                        <span>Total</span>
-                                        <span id="totalPriceDisplay">Rp {{ number_format($total, 0, ',', '.') }}</span>
-                                    </div>
-                                </div>
+                                    <div class="harga fw-bold text-end" style="min-width: 6.5rem;">Rp {{ number_format($item['price'] * $item['quantity'], 0, ',', '.') }}</div>
+                                </li>
+                            @endforeach
+                        </ul>
+
+                        <hr class="list-pemisah">
+                        <dl class="mb-0 angka">
+                            <div class="d-flex justify-content-between"><dt class="fw-normal">Subtotal</dt><dd class="mb-1">Rp {{ number_format($subtotal, 0, ',', '.') }}</dd></div>
+                            <div class="d-flex justify-content-between" id="barisOngkir" @unless ($isOnline) hidden @endunless>
+                                <dt class="fw-normal">Ongkos kirim</dt><dd class="mb-1">Rp {{ number_format($deliveryFee, 0, ',', '.') }}</dd>
                             </div>
-                            
-                            <div class="col-lg-7 p-4 bg-white">
-                                <h3 class="fw-bold mb-4 text-brown" style="color: #5C3D2E;">Detail Pesanan</h3>
-                                
-                                <form action="{{ route('order.store') }}" method="POST" id="checkoutForm">
-                                    @csrf
-                                    
-                                    <div class="mb-4 p-3 bg-light rounded-3 border">
-                                        <label class="form-label fw-bold mb-3 d-block">Pilih Layanan *</label>
-                                        <div class="row g-3">
-                                            <div class="col-6">
-                                                <input type="radio" class="btn-check" name="order_type" id="typeDineIn" value="dine_in" checked autocomplete="off">
-                                                <label class="btn btn-outline-secondary w-100 py-3 text-start d-flex align-items-center" for="typeDineIn">
-                                                    <i class="bi bi-shop fs-4 me-3"></i>
-                                                    <div>
-                                                        <strong>Makan di Tempat</strong><br>
-                                                        <small>Dine-in</small>
-                                                    </div>
-                                                </label>
-                                            </div>
-                                            <div class="col-6">
-                                                <input type="radio" class="btn-check" name="order_type" id="typeOnline" value="online" autocomplete="off">
-                                                <label class="btn btn-outline-secondary w-100 py-3 text-start d-flex align-items-center" for="typeOnline">
-                                                    <i class="bi bi-bicycle fs-4 me-3"></i>
-                                                    <div>
-                                                        <strong>Pesan Antar</strong><br>
-                                                        <small>Delivery</small>
-                                                    </div>
-                                                </label>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div class="row g-3">
-                                        <div class="col-12" id="dineInFields">
-                                            <label for="table_number" class="form-label fw-bold">Nomor Meja *</label>
-                                            <div class="input-group">
-                                                <span class="input-group-text"><i class="bi bi-hash"></i></span>
-                                                <input type="text" class="form-control form-control-lg" name="table_number" id="table_number" placeholder="Contoh: 05">
-                                            </div>
-                                            <small class="text-muted">Isi dengan nomor mejamu sekarang.</small>
-                                        </div>
-                                        
-                                        <div class="col-12 d-none" id="onlineFields">
-                                            <label for="delivery_address" class="form-label fw-bold">Alamat Pengiriman *</label>
-                                            <textarea class="form-control" name="delivery_address" id="delivery_address" rows="3" placeholder="Masukkan alamat lengkap (Jalan, RT/RW, Patokan)..."></textarea>
-                                        </div>
-                                        
-                                        <div class="col-12 mt-4">
-                                            <label for="notes" class="form-label fw-bold">Catatan Khusus (Opsional)</label>
-                                            <textarea class="form-control" name="notes" id="notes" rows="2" placeholder="Contoh: Es dipisah, gula sedikit..."></textarea>
-                                        </div>
-                                        
-                                        <div class="col-12 mt-4">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox" id="terms" required>
-                                                <label class="form-check-label" for="terms">
-                                                    Saya setuju dengan <a href="#" style="color: #B85C38;">syarat dan ketentuan</a>
-                                                </label>
-                                            </div>
-                                        </div>
-                                        
-                                        <div class="col-12 mt-4">
-                                            <button type="submit" class="btn w-100 py-3 rounded-pill text-white fw-bold" style="background-color: #B85C38;">
-                                                <i class="bi bi-check-circle me-2"></i> Konfirmasi & Pesan
-                                            </button>
-                                        </div>
-                                    </div>
-                                </form>
+                            <div class="d-flex justify-content-between fs-5 fw-bold pt-2">
+                                <dt>Total</dt>
+                                <dd class="mb-0" style="color: var(--kuning);" id="teksTotal">Rp {{ number_format($subtotal + ($isOnline ? $deliveryFee : 0), 0, ',', '.') }}</dd>
                             </div>
-                        </div>
+                        </dl>
                     </div>
+                    <a href="{{ route('menu.index') }}" class="d-inline-block mt-3 fw-bold"><i class="bi bi-arrow-left" aria-hidden="true"></i> Tambah menu lain</a>
+                </div>
+
+                <div class="col-lg-7">
+                    <form action="{{ route('order.store') }}" method="POST" class="panel panel-tepi di-kertas">
+                        @csrf
+                        <h2 class="judul-kecil mb-3">Detail Pesanan</h2>
+
+                        <fieldset class="mb-4">
+                            <legend class="label">Cara pesan</legend>
+                            <div class="row g-3">
+                                <div class="col-sm-6 pilihan">
+                                    <input type="radio" name="order_type" id="tipeMeja" value="dine_in" @checked(! $isOnline)>
+                                    <label for="tipeMeja"><i class="bi bi-shop" aria-hidden="true"></i><span><strong class="d-block">Makan di tempat</strong><small>Diantar ke mejamu</small></span></label>
+                                </div>
+                                <div class="col-sm-6 pilihan">
+                                    <input type="radio" name="order_type" id="tipeAntar" value="online" @checked($isOnline)>
+                                    <label for="tipeAntar"><i class="bi bi-bicycle" aria-hidden="true"></i><span><strong class="d-block">Diantar</strong><small>Ongkir Rp {{ number_format($deliveryFee, 0, ',', '.') }}</small></span></label>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <div class="mb-3" id="isianMeja" @if ($isOnline) hidden @endif>
+                            <label for="table_number" class="label">Nomor meja</label>
+                            <input type="text" inputmode="numeric" class="isian @error('table_number') is-invalid @enderror" name="table_number" id="table_number"
+                                   value="{{ old('table_number') }}" maxlength="10" placeholder="Contoh: 05" @unless ($isOnline) required @endunless>
+                            <div class="bantuan">Nomornya tertempel di mejamu.</div>
+                            @error('table_number') <div class="pesan-salah">{{ $message }}</div> @enderror
+                        </div>
+
+                        <div class="mb-3" id="isianAlamat" @unless ($isOnline) hidden @endunless>
+                            <label for="delivery_address" class="label">Alamat pengiriman</label>
+                            <textarea class="isian @error('delivery_address') is-invalid @enderror" name="delivery_address" id="delivery_address" rows="3"
+                                      maxlength="500" placeholder="Jalan, nomor rumah, RT/RW, patokan" @if ($isOnline) required @endif>{{ old('delivery_address') }}</textarea>
+                            @error('delivery_address') <div class="pesan-salah">{{ $message }}</div> @enderror
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="notes" class="label">Catatan <small>(opsional)</small></label>
+                            <textarea class="isian" name="notes" id="notes" rows="2" maxlength="500" placeholder="Contoh: es dipisah, gula sedikit">{{ old('notes') }}</textarea>
+                        </div>
+
+                        @auth
+                            <button type="submit" class="tombol tombol-besar w-100">
+                                <i class="bi bi-check2-circle" aria-hidden="true"></i> Kirim Pesanan
+                            </button>
+                        @else
+                            <a href="{{ route('login') }}" class="tombol tombol-besar w-100">
+                                <i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Masuk untuk Memesan
+                            </a>
+                            <p class="bantuan text-center mt-2 mb-0">Belum punya akun? <a href="{{ route('register') }}">Daftar dulu</a>, keranjangmu tetap tersimpan.</p>
+                        @endauth
+                    </form>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <style>
-        .btn-check:checked + .btn-outline-secondary {
-            background-color: #f7f3e9;
-            border-color: #B85C38;
-            color: #5C3D2E;
-        }
-        .btn-check:checked + .btn-outline-secondary i {
-            color: #B85C38;
-        }
-    </style>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            const typeDineIn = document.getElementById('typeDineIn');
-            const typeOnline = document.getElementById('typeOnline');
-            
-            const dineInFields = document.getElementById('dineInFields');
-            const onlineFields = document.getElementById('onlineFields');
-            
-            const inputTable = document.getElementById('table_number');
-            const inputAddress = document.getElementById('delivery_address');
-            
-            const deliveryFeeDisplay = document.getElementById('deliveryFeeDisplay');
-            const totalPriceDisplay = document.getElementById('totalPriceDisplay');
-            
-            const basePrice = {{ $total }};
-            const deliveryFee = 15000;
-
-            function toggleFields() {
-                if (typeDineIn.checked) {
-                    // Tampilan Dine In
-                    dineInFields.classList.remove('d-none');
-                    onlineFields.classList.add('d-none');
-                    
-                    inputTable.setAttribute('required', 'required');
-                    inputAddress.removeAttribute('required');
-                    
-                    // Sembunyikan Ongkir
-                    deliveryFeeDisplay.style.setProperty('display', 'none', 'important');
-                    totalPriceDisplay.textContent = 'Rp ' + basePrice.toLocaleString('id-ID');
-                } else {
-                    // Tampilan Online
-                    onlineFields.classList.remove('d-none');
-                    dineInFields.classList.add('d-none');
-                    
-                    inputTable.removeAttribute('required');
-                    inputAddress.setAttribute('required', 'required');
-                    
-                    // Munculkan Ongkir
-                    deliveryFeeDisplay.style.setProperty('display', 'flex', 'important');
-                    totalPriceDisplay.textContent = 'Rp ' + (basePrice + deliveryFee).toLocaleString('id-ID');
-                }
-            }
-
-            typeDineIn.addEventListener('change', toggleFields);
-            typeOnline.addEventListener('change', toggleFields);
-            
-            // Run on load
-            toggleFields();
-        });
-    </script>
+        @endif
+    </div>
+</section>
 @endsection
+
+@push('scripts')
+<script>
+    (() => {
+        const meja = document.getElementById('tipeMeja');
+        if (!meja) return;
+        const subtotal = {{ $subtotal }}, ongkir = {{ $deliveryFee }};
+        const rupiah = n => 'Rp ' + n.toLocaleString('id-ID');
+
+        function ubah() {
+            const antar = document.getElementById('tipeAntar').checked;
+            document.getElementById('isianMeja').hidden = antar;
+            document.getElementById('isianAlamat').hidden = !antar;
+            document.getElementById('table_number').required = !antar;
+            document.getElementById('delivery_address').required = antar;
+            document.getElementById('barisOngkir').hidden = !antar;
+            document.getElementById('teksTotal').textContent = rupiah(subtotal + (antar ? ongkir : 0));
+        }
+        document.querySelectorAll('input[name="order_type"]').forEach(r => r.addEventListener('change', ubah));
+    })();
+</script>
+@endpush

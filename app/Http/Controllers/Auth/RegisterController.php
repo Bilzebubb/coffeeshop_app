@@ -4,37 +4,43 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Foundation\Auth\RegistersUsers;
+use Illuminate\Support\Facades\Validator;
 
 class RegisterController extends Controller
 {
-    public function show()
+    use RegistersUsers;
+
+    protected $redirectTo = '/menu';
+
+    public function __construct()
     {
-        return view('auth.register');
+        $this->middleware('guest');
     }
 
-    public function store(Request $request)
+    // Kembali ke halaman sebelumnya (misalnya keranjang) setelah daftar.
+    protected function registered($request, $user)
     {
-        $request->validate([
+        return redirect()->intended($this->redirectPath());
+    }
+
+    protected function validator(array $data)
+    {
+        return Validator::make($data, [
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users',
+            'email' => 'required|email|max:255|unique:users',
             'phone' => 'required|string|max:20',
-            'password' => 'required|min:6|confirmed',
-            'terms' => 'required',
+            'password' => 'required|string|min:6|confirmed',
         ]);
-
-        User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'password' => Hash::make($request->password),
-            'preferences' => json_encode([
-                'newsletter' => $request->has('newsletter'),
-            ]),
-        ]);
-
-        return redirect('/login')->with('success', 'Akun berhasil di buat, silahkan login');
     }
 
+    protected function create(array $data)
+    {
+        return User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'password' => $data['password'], // di-hash otomatis oleh cast 'hashed' di model User
+        ]);
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class OrderController extends Controller
 {
@@ -12,6 +13,7 @@ class OrderController extends Controller
     {
         // Ambil pesanan terbaru di atas, beserta data pelanggan (user) dan detail menunya (items)
         $orders = Order::with(['user', 'items.menu'])->latest()->get();
+
         return view('admin.orders.index', compact('orders'));
     }
 
@@ -19,11 +21,11 @@ class OrderController extends Controller
     public function updateStatus(Request $request, Order $order)
     {
         $validated = $request->validate([
-            'status' => 'required|in:pending,processing,completed,cancelled'
+            'status' => ['required', Rule::in(Order::STATUSES)],
         ]);
 
         $order->update(['status' => $validated['status']]);
 
-        return back()->with('success', 'Status pesanan ' . $order->order_number . ' berhasil diperbarui!');
+        return back()->with('success', 'Status pesanan '.$order->order_number.' berhasil diperbarui!');
     }
 }

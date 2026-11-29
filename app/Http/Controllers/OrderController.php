@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Models\Menu;
 use App\Models\Order;
-use App\Models\OrderItem;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -14,87 +14,72 @@ class OrderController extends Controller
     public function index()
     {
         $orders = Order::where('user_id', Auth::id())
-                      ->with('items.menu') // Eager loading biar cepat
-                      ->latest()
-                      ->get();
-                      
+            ->with('items.menu')
+            ->latest()
+            ->get();
+
         return view('order.index', compact('orders'));
     }
-    // Method untuk menampilkan form
+
     public function form()
     {
-        return view('order.form');
+        // Tamu boleh melihat keranjang; setelah login dikembalikan ke sini.
+        if (Auth::guest()) {
+            session(['url.intended' => route('order.form')]);
+        }
+
+        return view('order.form', ['deliveryFee' => Order::DELIVERY_FEE]);
     }
 
-    // Method untuk memproses data dari form
     public function store(Request $request)
     {
-        // 1. Validasi Input Cerdas
         $validated = $request->validate([
             'order_type' => 'required|in:dine_in,online',
-            'table_number' => 'required_if:order_type,dine_in|nullable|string',
-            'delivery_address' => 'required_if:order_type,online|nullable|string',
-            'notes' => 'nullable|string',
+            'table_number' => 'required_if:order_type,dine_in|nullable|string|max:10',
+            'delivery_address' => 'required_if:order_type,online|nullable|string|max:500',
+            'notes' => 'nullable|string|max:500',
         ]);
 
-        try {
-            // 2. Mulai Database Transaction
-            DB::beginTransaction();
+        $cart = session('cart', []);
+        if (empty($cart)) {
+            return back()->with('error', 'Keranjang belanja kosong!');
+        }
 
-            // 3. Generate Nomor Struk Unik
-            $orderNumber = 'ORD-' . date('Ymd') . '-' . strtoupper(Str::random(4));
+        // Harga diambil ulang dari database, bukan dari session, agar selalu harga terbaru.
+        $menus = Menu::whereIn('id', array_keys($cart))->get()->keyBy('id');
+        if ($menus->count() !== count($cart)) {
+            return back()->with('error', 'Ada menu di keranjang yang sudah tidak tersedia. Silakan cek kembali.');
+        }
 
-            // 4. Hitung Total Harga dari Session
-            $cart = session()->get('cart', []); 
-            if (!$cart || count($cart) == 0) {
-                return back()->with('error', 'Keranjang belanja kosong!');
-            }
+        $isOnline = $validated['order_type'] === 'online';
+        $subtotal = collect($cart)->map(fn ($item, $id) => $menus[$id]->price * $item['quantity'])->sum();
 
-            $basePrice = 0;
-            foreach ($cart as $details) {
-                $basePrice += $details['price'] * $details['quantity'];
-            }
-            
-            $deliveryFee = ($validated['order_type'] == 'online') ? 15000 : 0; 
-            $totalPrice = $basePrice + $deliveryFee;
-
-            // 5. Simpan ke tabel Induk (orders)
+        $order = DB::transaction(function () use ($validated, $cart, $menus, $isOnline, $subtotal) {
             $order = Order::create([
                 'user_id' => Auth::id(),
-                'order_number' => $orderNumber,
+                'order_number' => 'ORD-'.date('Ymd').'-'.strtoupper(Str::random(6)),
                 'order_type' => $validated['order_type'],
-                'table_number' => $validated['table_number'],
-                'delivery_address' => $validated['delivery_address'],
-                'total_price' => $totalPrice,
-                'status' => 'pending', 
-                'notes' => $validated['notes'],
+                'table_number' => $isOnline ? null : $validated['table_number'],
+                'delivery_address' => $isOnline ? $validated['delivery_address'] : null,
+                'total_price' => $subtotal + ($isOnline ? Order::DELIVERY_FEE : 0),
+                'status' => 'pending',
+                'notes' => $validated['notes'] ?? null,
             ]);
 
-            // 6. Simpan ke tabel Anak (order_items)
-            foreach ($cart as $id => $details) {
-                OrderItem::create([
-                    'order_id' => $order->id,
+            foreach ($cart as $id => $item) {
+                $order->items()->create([
                     'menu_id' => $id,
-                    'quantity' => $details['quantity'],
-                    'price' => $details['price'],
+                    'quantity' => $item['quantity'],
+                    'price' => $menus[$id]->price,
                 ]);
-            } // Nah, di kodemu sebelumnya ada kelebihan kurung kurawal '}' di bawah baris ini
+            }
 
-            // 7. Jika semua lancar, permanenkan data ke database
-            DB::commit();
+            return $order;
+        });
 
-            // 8. PENTING: Kosongkan keranjang setelah berhasil bayar
-            session()->forget('cart');
+        session()->forget('cart');
 
-            // Arahkan ke halaman riwayat pesanan
-            return redirect('/')->with('success', 'Pesanan berhasil dibuat! Nomor Struk: ' . $orderNumber);
-
-        } catch (\Exception $e) {
-            // Jika ada error di tengah jalan, batalkan semua perubahan
-            DB::rollBack();
-            
-            // Kembalikan ke halaman form dengan pesan error
-            return back()->with('error', 'Terjadi kesalahan saat memproses pesanan: ' . $e->getMessage())->withInput();
-        }
+        return redirect()->route('order.history')
+            ->with('success', 'Pesanan berhasil dibuat! Nomor struk: '.$order->order_number);
     }
 }

@@ -12,23 +12,23 @@ return new class extends Migration
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
             // Relasi ke user yang memesan
-            $table->foreignId('user_id')->constrained('users')->onDelete('cascade'); 
-            
+            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+
             // Kode unik struk (misal: ORD-001)
-            $table->string('order_number')->unique(); 
-            
+            $table->string('order_number')->unique();
+
             // INI INTI KONSEP KAMU: Pemisah antara Dine-in dan Online
-            $table->enum('order_type', ['dine_in', 'online']); 
-            
+            $table->enum('order_type', ['dine_in', 'online']);
+
             // Kolom pendukung (meja untuk dine-in, alamat untuk online)
-            $table->string('table_number')->nullable(); 
-            $table->text('delivery_address')->nullable(); 
-            
+            $table->string('table_number')->nullable();
+            $table->text('delivery_address')->nullable();
+
             // Total belanja & status
             $table->integer('total_price');
             // Status: pending (masuk) -> processing (dimasak) -> completed (selesai)
             $table->enum('status', ['pending', 'processing', 'completed', 'cancelled'])->default('pending');
-            
+
             $table->text('notes')->nullable();
             $table->timestamps();
         });
@@ -40,11 +40,11 @@ return new class extends Migration
             $table->foreignId('order_id')->constrained('orders')->onDelete('cascade');
             // Relasi ke menu apa
             $table->foreignId('menu_id')->constrained('menus')->onDelete('cascade');
-            
+
             $table->integer('quantity');
             // Kita wajib simpan harga saat ini, karena harga di tabel menu bisa berubah suatu saat
-            $table->integer('price'); 
-            
+            $table->integer('price');
+
             $table->timestamps();
         });
     }

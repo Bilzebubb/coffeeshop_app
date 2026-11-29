@@ -3,38 +3,21 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Foundation\Auth\AuthenticatesUsers; // 1. PASTIKAN IMPORT INI ADA
+use Illuminate\Foundation\Auth\AuthenticatesUsers;
+use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Login Controller
-    |--------------------------------------------------------------------------
-    |
-    | Controller ini menangani otentikasi pengguna ke aplikasi dan
-    | mengarahkan mereka ke halaman beranda. Driver/trait bawaan
-    | digunakan untuk menyediakan fungsi ini tanpa perlu mengetik manual.
-    |
-    */
+    use AuthenticatesUsers;
 
-    use AuthenticatesUsers; // 2. PASTIKAN BARIS INI ADA DI DALAM CLASS
-
-    /**
-     * Tempat mengarahkan pengguna setelah login berhasil.
-     *
-     * @var string
-     */
-    protected $redirectTo = '/home';
-
-    /**
-     * Membuat instance controller baru.
-     *
-     * @return void
-     */
     public function __construct()
     {
-        // Hanya pengunjung yang belum login yang bisa mengakses halaman ini
         $this->middleware('guest')->except('logout');
+    }
+
+    // Admin langsung ke dashboard, pelanggan ke halaman menu.
+    protected function redirectTo(): string
+    {
+        return Auth::user()->is_admin ? route('admin.dashboard') : route('menu.index');
     }
 }

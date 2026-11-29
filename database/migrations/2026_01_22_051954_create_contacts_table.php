@@ -10,19 +10,18 @@ return new class extends Migration
      * Run the migrations.
      */
     public function up(): void
-{
-    Schema::create('contacts', function (Blueprint $table) {
-        $table->id();
-        $table->string('nama');
-        $table->string('email');
-        $table->text('pesan');
-        $table->timestamps();
-    });
-}
+    {
+        Schema::create('contacts', function (Blueprint $table) {
+            $table->id();
+            $table->string('nama');
+            $table->string('email');
+            $table->text('pesan');
+            $table->timestamps();
+        });
+    }
 
-public function down(): void
-{
-    Schema::dropIfExists('contacts');
-}
-
+    public function down(): void
+    {
+        Schema::dropIfExists('contacts');
+    }
 };

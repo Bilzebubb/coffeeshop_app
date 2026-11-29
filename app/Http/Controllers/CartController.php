@@ -2,44 +2,52 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
 use App\Models\Menu;
 
 class CartController extends Controller
 {
-    // Menambahkan item ke keranjang
     public function add($id)
     {
         $menu = Menu::findOrFail($id);
-        $cart = session()->get('cart', []);
+        $cart = session('cart', []);
 
-        // Jika item sudah ada, tambah quantity
-        if(isset($cart[$id])) {
+        if (isset($cart[$id])) {
             $cart[$id]['quantity']++;
         } else {
-            // Jika belum, buat item baru di keranjang
             $cart[$id] = [
-                "name" => $menu->name,
-                "quantity" => 1,
-                "price" => $menu->price,
-                "image" => $menu->image
+                'name' => $menu->name,
+                'quantity' => 1,
+                'price' => $menu->price,
+                'image' => $menu->image,
             ];
         }
 
-        session()->put('cart', $cart);
-        return back()->with('success', $menu->name . ' ditambahkan ke keranjang!');
+        session(['cart' => $cart]);
+
+        return back()->withFragment('menu-'.$id)->with('success', $menu->name.' masuk keranjang.');
     }
 
-    // Menghapus item dari keranjang
-    public function remove($id)
+    public function decrease($id)
     {
-        $cart = session()->get('cart');
+        $cart = session('cart', []);
 
-        if(isset($cart[$id])) {
-            unset($cart[$id]);
-            session()->put('cart', $cart);
+        if (isset($cart[$id])) {
+            $cart[$id]['quantity']--;
+            if ($cart[$id]['quantity'] < 1) {
+                unset($cart[$id]);
+            }
+            session(['cart' => $cart]);
         }
 
-        return back()->with('success', 'Item dihapus dari keranjang');
+        return back()->withFragment('menu-'.$id);
+    }
+
+    public function remove($id)
+    {
+        $cart = session('cart', []);
+        unset($cart[$id]);
+        session(['cart' => $cart]);
+
+        return back()->with('success', 'Menu dihapus dari keranjang.');
     }
 }

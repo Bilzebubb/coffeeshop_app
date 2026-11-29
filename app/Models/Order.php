@@ -9,6 +9,22 @@ class Order extends Model
 {
     use HasFactory;
 
+    public const DELIVERY_FEE = 15000;
+
+    public const STATUSES = ['pending', 'processing', 'completed', 'cancelled'];
+
+    public const STATUS_LABELS = [
+        'pending' => 'Menunggu',
+        'processing' => 'Diproses',
+        'completed' => 'Selesai',
+        'cancelled' => 'Batal',
+    ];
+
+    public const TYPE_LABELS = [
+        'dine_in' => 'Makan di tempat',
+        'online' => 'Diantar',
+    ];
+
     protected $fillable = [
         'user_id',
         'order_number',
@@ -20,13 +36,11 @@ class Order extends Model
         'notes',
     ];
 
-    // Relasi: Satu order dimiliki oleh satu user
     public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    // Relasi: Satu order punya banyak item pesanan (kopi, roti, dll)
     public function items()
     {
         return $this->hasMany(OrderItem::class);

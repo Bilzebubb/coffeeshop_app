@@ -6,14 +6,17 @@ use App\Models\Menu;
 
 class MenuController extends Controller
 {
+    public function home()
+    {
+        $featured = Menu::orderByDesc('is_featured')->orderByDesc('is_popular')->orderByDesc('rating')->take(4)->get();
+
+        return view('home', compact('featured'));
+    }
+
     public function index()
     {
-        $coffeeItems = Menu::where('category', 'coffee')->get();
-        $teaItems = Menu::where('category', 'tea')->get();
+        $menus = Menu::orderBy('name')->get()->groupBy('category');
 
-        return view('menu.index', compact(
-            'coffeeItems',
-            'teaItems'
-        ));
+        return view('menu.index', compact('menus'));
     }
 }
