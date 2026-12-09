@@ -28,6 +28,22 @@
             @endif
         </p>
 
+        @if (! $order->paid_at && $order->status !== 'cancelled')
+            <div class="panel panel-tepi di-kertas mb-3 d-flex flex-column flex-sm-row align-items-center gap-4">
+                @if (file_exists(public_path(config('cafe.qris_image'))))
+                    <img src="{{ asset(config('cafe.qris_image')) }}" alt="QRIS {{ config('cafe.name') }}" style="width: 220px; max-width: 100%; border: 2px solid var(--tinta); border-radius: var(--sudut-kecil);">
+                @else
+                    <p class="mb-0 teks-lembut" style="max-width: 220px;">Gambar QRIS belum dipasang. Silakan bayar di kasir.</p>
+                @endif
+                <div>
+                    <h2 class="judul-kecil mb-2">Bayar pakai QRIS</h2>
+                    <p class="mb-1">Scan dengan m-banking atau e-wallet, lalu bayar tepat</p>
+                    <p class="harga fs-3 fw-bold mb-2">Rp {{ number_format($order->total_price, 0, ',', '.') }}</p>
+                    <p class="bantuan mb-0">Kasir akan mengecek pembayaranmu, lalu status berubah jadi <strong>Lunas</strong>.</p>
+                </div>
+            </div>
+        @endif
+
         @include('order._struk')
 
         @if ($order->user_id)

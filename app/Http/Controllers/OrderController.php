@@ -31,9 +31,10 @@ class OrderController extends Controller
 
         $checkout = new Checkout(session('keranjang', []), $request->user(), $request->query('promo'), $request->boolean('poin'));
 
-        // Menu yang sudah dihapus admin dibuang dari keranjang, agar pesanan tetap bisa dikirim.
+        // Menu yang dihapus atau habis dibuang dari keranjang, agar pesanan tetap bisa dikirim.
         if ($checkout->missing) {
             session(['keranjang' => $checkout->lines->mapWithKeys(fn ($l) => [$l->menu->id => $l->qty])->all()]);
+            session()->now('error', 'Ada menu yang sedang habis, sudah dikeluarkan dari keranjang.');
         }
 
         return view('order.form', compact('checkout'));
@@ -59,7 +60,7 @@ class OrderController extends Controller
             $checkout = new Checkout($cart, $user, $validated['promo'] ?? null, $request->boolean('poin'));
 
             if ($checkout->missing) {
-                throw ValidationException::withMessages(['keranjang' => 'Ada menu di keranjang yang sudah tidak tersedia. Cek lagi keranjangmu.']);
+                throw ValidationException::withMessages(['keranjang' => 'Ada menu di keranjang yang sedang habis. Cek lagi keranjangmu.']);
             }
             if ($checkout->promoInvalid) {
                 throw ValidationException::withMessages(['promo' => 'Kode promo tidak berlaku.']);

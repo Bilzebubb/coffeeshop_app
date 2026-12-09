@@ -55,6 +55,13 @@ class MenuController extends Controller
         return redirect()->route('admin.menus.index')->with('success', 'Menu berhasil diperbarui!');
     }
 
+    public function toggleAvailable(Menu $menu)
+    {
+        $menu->update(['is_available' => ! $menu->is_available]);
+
+        return back()->with('success', $menu->name.($menu->is_available ? ' tersedia lagi.' : ' ditandai habis.'));
+    }
+
     public function destroy(Menu $menu)
     {
         $this->deleteImage($menu);

@@ -8,7 +8,7 @@ class MenuController extends Controller
 {
     public function home()
     {
-        $featured = Menu::orderByDesc('is_featured')->orderByDesc('is_popular')->orderByDesc('rating')->take(4)->get();
+        $featured = Menu::where('is_available', true)->orderByDesc('is_featured')->orderByDesc('is_popular')->orderByDesc('rating')->take(4)->get();
 
         return view('home', compact('featured'));
     }

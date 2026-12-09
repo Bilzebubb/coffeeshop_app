@@ -31,4 +31,17 @@ class OrderController extends Controller
 
         return back()->with('success', 'Status pesanan '.$order->order_number.' diperbarui.');
     }
+
+    // QRIS statis tidak memberi kabar otomatis: kasir mengecek mutasi lalu menandai lunas.
+    public function markPaid(Order $order)
+    {
+        if ($order->status === 'cancelled') {
+            return back()->with('error', 'Pesanan '.$order->order_number.' sudah dibatalkan.');
+        }
+
+        $order->paid_at ??= now();
+        $order->save();
+
+        return back()->with('success', 'Pesanan '.$order->order_number.' lunas.');
+    }
 }

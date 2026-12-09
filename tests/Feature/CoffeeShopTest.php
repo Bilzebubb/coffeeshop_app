@@ -137,6 +137,52 @@ class CoffeeShopTest extends TestCase
         $this->assertSame(10, $member->fresh()->points);
     }
 
+    public function test_qris_payment_is_marked_paid_by_admin(): void
+    {
+        $admin = User::where('is_admin', true)->first();
+        $menu = Menu::first();
+
+        $this->post(route('cart.add', $menu->id));
+        $this->post('/order/store', ['table_number' => 2]);
+        $order = Order::sole();
+
+        $this->get(route('order.show', $order))->assertSee('Bayar pakai QRIS')->assertSee('Belum bayar');
+
+        $this->actingAs($admin)->patch(route('admin.orders.paid', $order))->assertSessionHas('success');
+        $this->assertNotNull($order->fresh()->paid_at);
+        $this->get(route('order.show', $order))->assertDontSee('Bayar pakai QRIS')->assertSee('Lunas');
+
+        $order->setStatus('cancelled');
+        $other = Order::create(['order_number' => 'ORD-BATAL', 'order_type' => 'dine_in', 'table_number' => 1, 'total_price' => 1000, 'status' => 'cancelled']);
+        $this->patch(route('admin.orders.paid', $other))->assertSessionHas('error');
+        $this->assertNull($other->fresh()->paid_at);
+    }
+
+    public function test_sold_out_menu_cannot_be_ordered(): void
+    {
+        $admin = User::where('is_admin', true)->first();
+        $menu = Menu::where('name', 'Americano')->sole();
+        $other = Menu::where('name', 'Cappuccino')->sole();
+
+        $this->post(route('cart.add', $menu->id));
+        $this->post(route('cart.add', $other->id));
+
+        $this->actingAs($admin)->patch(route('admin.menus.available', $menu));
+        $this->assertFalse($menu->fresh()->is_available);
+        auth()->logout();
+
+        $this->get('/menu')->assertSee('Habis');
+        $this->post(route('cart.add', $menu->id))->assertSessionHas('error');
+
+        // Keranjang lama yang berisi menu habis tidak bisa langsung dikirim...
+        $this->post('/order/store', ['table_number' => 1])->assertSessionHasErrors('keranjang');
+        // ...tapi membuka keranjang membuang menu habis, lalu pesanan bisa dikirim.
+        $this->get('/order/form')->assertDontSee('Americano');
+        $this->assertSame([$other->id => 1], session('keranjang'));
+        $this->post('/order/store', ['table_number' => 1]);
+        $this->assertSame($other->id, Order::sole()->items()->sole()->menu_id);
+    }
+
     public function test_admin_area_is_only_for_admins(): void
     {
         $customer = User::where('is_admin', false)->first();

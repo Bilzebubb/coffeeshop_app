@@ -51,7 +51,18 @@
                             @endif
                         </td>
                         <td>
-                            <div class="mb-2">@include('components.status', ['status' => $order->status])</div>
+                            <div class="mb-2 d-flex flex-wrap gap-2 align-items-center">
+                                @include('components.status', ['status' => $order->status])
+                                @if ($order->paid_at)
+                                    <span class="status status-completed">Lunas</span>
+                                @elseif ($order->status !== 'cancelled')
+                                    <form action="{{ route('admin.orders.paid', $order) }}" method="POST" class="m-0">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="tombol tombol-kecil" aria-label="Tandai {{ $order->order_number }} lunas">Belum bayar · Tandai Lunas</button>
+                                    </form>
+                                @endif
+                            </div>
                             @unless ($order->status === 'cancelled')
                             <form action="{{ route('admin.orders.update_status', $order) }}" method="POST" class="d-flex gap-2">
                                 @csrf
@@ -75,3 +86,10 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    // Pesanan baru muncul sendiri tiap 30 detik, kecuali admin sedang mengisi form.
+    setInterval(() => { if (!document.activeElement.closest('form')) location.reload(); }, 30000);
+</script>
+@endpush

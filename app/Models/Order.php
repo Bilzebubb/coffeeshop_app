@@ -44,6 +44,8 @@ class Order extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    protected $casts = ['paid_at' => 'datetime'];
+
     public function getRouteKeyName(): string
     {
         return 'order_number';

@@ -19,7 +19,9 @@
 
             <div class="kaki">
                 @include('components.harga')
-                @if ($qty > 0)
+                @if (! $item->is_available)
+                    <span class="status status-cancelled">Habis</span>
+                @elseif ($qty > 0)
                     <div class="d-flex align-items-center gap-2" aria-label="Jumlah {{ $item->name }} di keranjang">
                         <form action="{{ route('cart.decrease', $item->id) }}" method="POST" class="m-0">
                             @csrf

@@ -30,13 +30,13 @@ class Checkout
 
     public int $total = 0;
 
-    /** Ada menu di keranjang yang sudah dihapus admin. */
+    /** Ada menu di keranjang yang sudah dihapus admin atau sedang habis. */
     public bool $missing = false;
 
     /** @param array<int,int> $cart menu_id => jumlah */
     public function __construct(array $cart, public ?User $user = null, ?string $promoCode = null, bool $usePoints = false)
     {
-        $menus = Menu::whereIn('id', array_keys($cart))->get()->keyBy('id');
+        $menus = Menu::where('is_available', true)->whereIn('id', array_keys($cart))->get()->keyBy('id');
         $this->missing = $menus->count() !== count($cart);
 
         $this->lines = $menus->map(function (Menu $menu) use ($cart) {

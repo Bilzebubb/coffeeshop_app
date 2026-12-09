@@ -12,6 +12,9 @@ return [
         'Minggu' => '08.00–21.00',
     ],
 
+    // Gambar QRIS statis kedai (dari aplikasi bank/merchant), relatif ke folder public/.
+    'qris_image' => 'images/qris.png',
+
     // Jumlah meja; QR untuk meja 1..tables dicetak dari panel admin.
     'tables' => 10,
 

@@ -48,10 +48,16 @@
                                 @if ($menu->is_featured)<span class="label-menu">Andalan</span>@endif
                                 @if ($menu->is_popular)<span class="label-menu label-populer">Favorit</span>@endif
                                 @if ($menu->is_new)<span class="label-menu label-baru">Baru</span>@endif
+                                @unless ($menu->is_available)<span class="status status-cancelled">Habis</span>@endunless
                             </div>
                         </td>
                         <td class="kanan">
                             <div class="d-inline-flex gap-2">
+                                <form action="{{ route('admin.menus.available', $menu) }}" method="POST" class="m-0">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="tombol tombol-kecil {{ $menu->is_available ? 'tombol-garis' : 'tombol-toska' }}">{{ $menu->is_available ? 'Habis' : 'Tersedia' }}</button>
+                                </form>
                                 <a href="{{ route('admin.menus.edit', $menu) }}" class="tombol tombol-kecil tombol-garis">Ubah</a>
                                 <form action="{{ route('admin.menus.destroy', $menu) }}" method="POST" class="m-0" onsubmit="return confirm('Hapus {{ addslashes($menu->name) }} dari menu?');">
                                     @csrf

@@ -10,6 +10,9 @@ class CartController extends Controller
     public function add($id)
     {
         $menu = Menu::findOrFail($id);
+        if (! $menu->is_available) {
+            return back()->with('error', $menu->name.' sedang habis.');
+        }
         $cart = session('keranjang', []);
         $cart[$menu->id] = ($cart[$menu->id] ?? 0) + 1;
         session(['keranjang' => $cart]);

@@ -39,8 +39,10 @@ Route::redirect('/orders', '/pesanan');
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'isAdmin'])->group(function () {
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
     Route::resource('menus', AdminMenuController::class)->except('show');
+    Route::patch('/menus/{menu}/available', [AdminMenuController::class, 'toggleAvailable'])->name('menus.available');
     Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
     Route::patch('/orders/{order}/status', [AdminOrderController::class, 'updateStatus'])->name('orders.update_status');
+    Route::patch('/orders/{order}/paid', [AdminOrderController::class, 'markPaid'])->name('orders.paid');
     Route::resource('promos', AdminPromoController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::view('/qr-meja', 'admin.tables')->name('tables');
     Route::get('/contacts', [AdminContactController::class, 'index'])->name('contacts.index');

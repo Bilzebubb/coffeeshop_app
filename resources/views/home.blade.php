@@ -76,9 +76,9 @@
             <li>
                 <div class="d-flex align-items-center gap-3 mb-2">
                     <i class="bi bi-bell fs-2" aria-hidden="true"></i>
-                    <h3 class="judul-kecil">3. Tunggu di meja</h3>
+                    <h3 class="judul-kecil">3. Bayar &amp; tunggu</h3>
                 </div>
-                <p class="mb-0">Pesanan diantar ke mejamu. Statusnya bisa kamu pantau dari HP.</p>
+                <p class="mb-0">Bayar pakai QRIS dari HP. Pesanan diantar ke mejamu, statusnya bisa kamu pantau.</p>
             </li>
         </ol>
     </div>

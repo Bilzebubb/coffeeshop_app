@@ -32,7 +32,8 @@ Pesan dari meja lewat QR, tanpa antre dan tanpa wajib daftar. Daftar jadi member
 - Kategori menu: kopi, teh.
 - Login memakai email (laravel/ui). Keranjang disimpan di session; tamu boleh memesan, nomor meja terisi dari QR `/meja/{nomor}`.
 - Pesan kontak disimpan ke database dan bisa dilihat admin.
-- Belum ada: pembayaran online, lupa password, halaman syarat & ketentuan.
+- Pembayaran: QRIS statis (gambar di `public/images/qris.png`); kasir menandai pesanan Lunas secara manual. Menu bisa ditandai Habis.
+- Belum ada: payment gateway (cek bayar otomatis), lupa password, halaman syarat & ketentuan.
 
 ## Brand Commitments
 

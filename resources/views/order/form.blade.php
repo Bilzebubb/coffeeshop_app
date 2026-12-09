@@ -113,6 +113,7 @@
                         <button type="submit" class="tombol tombol-besar w-100">
                             <i class="bi bi-check2-circle" aria-hidden="true"></i> Kirim Pesanan · {{ $rp($checkout->total) }}
                         </button>
+                        <p class="bantuan text-center mt-2 mb-0"><i class="bi bi-qr-code" aria-hidden="true"></i> Bayar pakai QRIS setelah pesanan terkirim.</p>
                         @guest
                             <p class="bantuan text-center mt-3 mb-0">
                                 Mau dapat poin dan promo? <a href="{{ route('login') }}">Masuk</a> atau <a href="{{ route('register') }}">daftar</a> dulu, keranjangmu tetap tersimpan.

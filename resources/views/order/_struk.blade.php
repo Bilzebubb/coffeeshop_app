@@ -6,7 +6,14 @@
             <a href="{{ route('order.show', $order) }}" class="fw-bold angka text-reset">{{ $order->order_number }}</a>
             <div class="small teks-lembut">{{ $order->created_at->translatedFormat('d M Y, H.i') }}</div>
         </div>
-        @include('components.status', ['status' => $order->status])
+        <div class="d-flex flex-wrap gap-2">
+            @include('components.status', ['status' => $order->status])
+            @if ($order->paid_at)
+                <span class="status status-completed"><i class="bi bi-check2" aria-hidden="true"></i> Lunas</span>
+            @elseif ($order->status !== 'cancelled')
+                <span class="status status-pending">Belum bayar</span>
+            @endif
+        </div>
     </div>
 
     <ul class="list-unstyled mb-3">
