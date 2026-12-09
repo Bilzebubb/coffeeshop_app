@@ -37,7 +37,12 @@
                             </div>
                         </td>
                         <td>{{ App\Models\Menu::CATEGORIES[$menu->category] ?? $menu->category }}</td>
-                        <td class="kanan harga fw-bold">Rp {{ number_format($menu->price, 0, ',', '.') }}</td>
+                        <td class="kanan">
+                            <div class="harga fw-bold">Rp {{ number_format($menu->price, 0, ',', '.') }}</div>
+                            @if ($menu->member_price !== null)
+                                <div class="small" style="color: var(--toska-tua);">Member Rp {{ number_format($menu->member_price, 0, ',', '.') }}</div>
+                            @endif
+                        </td>
                         <td>
                             <div class="d-flex flex-wrap gap-1">
                                 @if ($menu->is_featured)<span class="label-menu">Andalan</span>@endif

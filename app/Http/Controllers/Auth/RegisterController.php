@@ -21,7 +21,8 @@ class RegisterController extends Controller
     // Kembali ke halaman sebelumnya (misalnya keranjang) setelah daftar.
     protected function registered($request, $user)
     {
-        return redirect()->intended($this->redirectPath());
+        return redirect()->intended($this->redirectPath())
+            ->with('success', 'Selamat datang! Kamu dapat '.$user->points.' poin hadiah.');
     }
 
     protected function validator(array $data)
@@ -36,11 +37,16 @@ class RegisterController extends Controller
 
     protected function create(array $data)
     {
-        return User::create([
+        $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'],
             'password' => $data['password'], // di-hash otomatis oleh cast 'hashed' di model User
         ]);
+
+        // points sengaja tidak fillable, supaya tidak bisa diisi dari input.
+        $user->forceFill(['points' => config('cafe.points.signup_bonus')])->save();
+
+        return $user;
     }
 }

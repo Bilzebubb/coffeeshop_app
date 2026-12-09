@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Cafein Holic: a single coffee shop's ordering site (Laravel 12, Blade, Bootstrap 5). Customers order for dine-in (table number) or delivery, reserve tables, and send contact messages. Admins manage menus, orders, reservations, and messages. All UI text is Bahasa Indonesia. Product facts live in `PRODUCT.md`.
+Cafein Holic: a single coffee shop's ordering site (Laravel 12, Blade, Bootstrap 5). Customers scan a table QR and order dine-in without logging in; logged-in members get loyalty points, member prices, and promo codes. Admins manage menus, orders, promos, table QR codes, and contact messages. All UI text is Bahasa Indonesia. Product facts live in `PRODUCT.md`.
 
 ## Commands
 
@@ -21,12 +21,13 @@ There is no front-end build step in use. Layouts load Bootstrap and Bootstrap Ic
 
 ## Architecture
 
-- **Routes** (`routes/web.php`): public pages; cart and checkout view (guests allowed); `order.store` and order history behind `auth`; `/admin/*` behind `auth` plus `isAdmin` (alias registered in `bootstrap/app.php`). Old English URLs (`/home`, `/about`, `/contact`, `/reservation`) redirect to the current ones.
+- **Routes** (`routes/web.php`): public pages; table QR `/meja/{nomor}` (stores `session('meja')`); cart, checkout, `order.store`, `/pesanan` history, and `order.show` (`/pesanan/{order_number}`) all open to guests; `/admin/*` behind `auth` plus `isAdmin` (alias registered in `bootstrap/app.php`). Old English URLs (`/home`, `/about`, `/contact`, `/orders`) redirect to the current ones.
 - **Auth**: laravel/ui `Auth::routes()` (reset, confirm, and verify disabled), with `Auth\LoginController` and `Auth\RegisterController` using its traits. Login redirects admins to the dashboard and customers to the menu. Guests who open `/order/form` get `url.intended` set, so they return to the cart after login or registration.
-- **Cart** lives only in the session (`session('cart')` = `[menu_id => [name, quantity, price, image]]`). `OrderController::store` re-reads prices from the DB, never trusts the session price, and writes the `orders` and `order_items` rows in one `DB::transaction`.
-- **Shared constants**: `Order::DELIVERY_FEE`, `Order::STATUSES`, `Order::STATUS_LABELS`, `Order::TYPE_LABELS`, and `Menu::CATEGORIES` (`coffee` → Kopi, `tea` → Teh) feed validation and views. Use these instead of hardcoding values. Shop address, phone, and hours come from `config/cafe.php`.
+- **Cart** lives only in the session (`session('keranjang')` = `[menu_id => qty]`). All price math (member price, promo %, points) is in `App\Support\Checkout`, used by both the checkout preview and `OrderController::store`, which recomputes from the DB inside one `DB::transaction` with the user row locked. Guest order ids are kept in `session('pesanan_tamu')`.
+- **Points**: change only through `Order::setStatus()`. Entering `completed` awards `points_earned`, leaving it revokes them, `cancelled` refunds `points_used`, and a cancelled order can't change again. Rates live in `config('cafe.points')`; `users.points` is not fillable (use `forceFill`).
+- **Shared constants**: `Order::STATUSES`, `Order::STATUS_LABELS`, and `Menu::CATEGORIES` (`coffee` → Kopi, `tea` → Teh) feed validation and views. Use these instead of hardcoding values. Shop address, phone, hours, table count, and point rates come from `config/cafe.php`. Show menu prices via `@include('components.harga')`.
 - **Menu images** are either external URLs (seeder) or paths on the `public` disk (admin upload). Always render through the `$menu->image_url` accessor. When deleting images, skip URLs.
-- **Users table** started with `username` only; a later migration added `email` (unique, nullable) and made `username` nullable. Reservations and contacts tables use Indonesian column names (`nama`, `tanggal`, `jam`, `jumlah_orang`, `catatan`, `telepon`, `pesan`).
+- **Users table** started with `username` only; a later migration added `email` (unique, nullable) and made `username` nullable. The contacts table uses Indonesian column names (`nama`, `telepon`, `pesan`). Old orders may still have `order_type` `online` with a `delivery_address`; new ones are always `dine_in`.
 - **Flash messages and validation errors** are shown by `components/toast.blade.php` for every page (it reads `session('success')`, `session('error')`, and `$errors`). Don't add per-page alert blocks. The toast sets message text with `textContent`.
 - **Localization**: `config/app.php` defaults to locale `id` and timezone `Asia/Jakarta`. Indonesian validation and auth strings are in `lang/id/`. A local `.env` with `APP_LOCALE=en` overrides this.
 

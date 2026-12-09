@@ -3,7 +3,7 @@
         <div class="row g-4">
             <div class="col-lg-4">
                 <p class="plang plang-bayang fs-3 mb-2">{{ config('cafe.name') }}</p>
-                <p class="mb-0" style="max-width: 32ch;">Kopi dan teh untuk diminum di meja kami, atau diantar ke tempatmu.</p>
+                <p class="mb-0" style="max-width: 32ch;">Kopi dan teh yang diseduh saat dipesan. Pesan langsung dari mejamu.</p>
             </div>
             <div class="col-sm-6 col-lg-4">
                 <h2 class="judul-kecil mb-3">Jam Buka</h2>

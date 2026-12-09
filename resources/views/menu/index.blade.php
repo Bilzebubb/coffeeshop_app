@@ -4,15 +4,17 @@
 
 @section('content')
 @php
-    $cart = session('cart', []);
-    $cartCount = collect($cart)->sum('quantity');
-    $cartTotal = collect($cart)->sum(fn ($i) => $i['price'] * $i['quantity']);
+    $cartCount = array_sum(session('keranjang', []));
+    $cartTotal = $cartCount ? (new App\Support\Checkout(session('keranjang'), auth()->user()))->subtotal : 0;
 @endphp
 
 <section class="di-toska bagian-rapat">
     <div class="container">
         <h1 class="plang plang-bayang" style="font-size: clamp(2.4rem, 6vw, 3.8rem);">Menu</h1>
-        <p class="mt-3 mb-0" style="max-width: 44ch;">Tekan <strong>Tambah</strong> pada menu yang kamu mau, lalu checkout dari keranjang.</p>
+        @if (session('meja'))
+            <p class="mt-3 mb-0 fw-bold"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Kamu di Meja {{ session('meja') }}</p>
+        @endif
+        <p class="mt-2 mb-0" style="max-width: 44ch;">Tekan <strong>Tambah</strong> pada menu yang kamu mau, lalu checkout dari keranjang.</p>
     </div>
 </section>
 

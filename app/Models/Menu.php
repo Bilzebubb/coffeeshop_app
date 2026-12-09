@@ -16,6 +16,7 @@ class Menu extends Model
         'name',
         'description',
         'price',
+        'member_price',
         'category',
         'image',
         'is_featured',
@@ -34,6 +35,7 @@ class Menu extends Model
         'is_popular' => 'boolean',
         'is_new' => 'boolean',
         'price' => 'integer',
+        'member_price' => 'integer',
         'rating' => 'decimal:1',
         'ingredients' => 'array',
         'customizations' => 'array',
@@ -47,5 +49,11 @@ class Menu extends Model
             str_starts_with($this->image, 'http') => $this->image,
             default => asset('storage/'.$this->image),
         });
+    }
+
+    // Member yang login membayar harga member bila ada; tamu selalu harga normal.
+    public function priceFor(?User $user): int
+    {
+        return $user && $this->member_price !== null ? $this->member_price : $this->price;
     }
 }

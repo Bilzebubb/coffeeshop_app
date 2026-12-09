@@ -18,13 +18,14 @@
             ['route' => 'admin.dashboard', 'aktif' => 'admin.dashboard', 'icon' => 'bi-speedometer2', 'label' => 'Dasbor'],
             ['route' => 'admin.orders.index', 'aktif' => 'admin.orders.*', 'icon' => 'bi-receipt', 'label' => 'Pesanan'],
             ['route' => 'admin.menus.index', 'aktif' => 'admin.menus.*', 'icon' => 'bi-cup-hot', 'label' => 'Menu'],
-            ['route' => 'admin.reservations.index', 'aktif' => 'admin.reservations.*', 'icon' => 'bi-calendar-check', 'label' => 'Reservasi'],
+            ['route' => 'admin.promos.index', 'aktif' => 'admin.promos.*', 'icon' => 'bi-ticket-perforated', 'label' => 'Promo'],
+            ['route' => 'admin.tables', 'aktif' => 'admin.tables', 'icon' => 'bi-qr-code', 'label' => 'QR Meja'],
             ['route' => 'admin.contacts.index', 'aktif' => 'admin.contacts.*', 'icon' => 'bi-envelope', 'label' => 'Pesan Masuk'],
         ];
     @endphp
 
     <div class="d-flex admin-tata min-vh-100">
-        <nav class="admin-sisi di-tinta p-3 d-flex flex-column gap-3" aria-label="Navigasi admin">
+        <nav class="admin-sisi di-tinta p-3 d-print-none d-flex flex-column gap-3" aria-label="Navigasi admin">
             <a class="merek px-2 pt-1" href="{{ route('admin.dashboard') }}">
                 <span class="merek-logo" aria-hidden="true"><i class="bi bi-cup-hot-fill"></i></span>
                 <span class="merek-nama">Admin</span>

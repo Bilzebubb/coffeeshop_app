@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Cafein Holic: pesan kopi dan teh untuk makan di tempat atau diantar, dan reservasi meja.">
+    <meta name="description" content="Cafein Holic: scan QR di meja, pesan kopi dan teh tanpa antre. Member dapat poin dan promo.">
     <meta name="theme-color" content="#1c1a17">
     <title>@hasSection('title')@yield('title') · @endif{{ config('cafe.name') }}</title>
+    @stack('head')
 
     <link rel="preload" href="{{ asset('fonts/bungee-400-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">

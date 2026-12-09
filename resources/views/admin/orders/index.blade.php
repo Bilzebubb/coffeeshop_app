@@ -13,7 +13,7 @@
                     <th>No. struk</th>
                     <th>Pelanggan</th>
                     <th>Isi pesanan</th>
-                    <th>Cara pesan</th>
+                    <th>Meja</th>
                     <th class="kanan">Total</th>
                     <th>Status</th>
                 </tr>
@@ -25,7 +25,7 @@
                             <div class="fw-bold angka">{{ $order->order_number }}</div>
                             <div class="small teks-lembut">{{ $order->created_at->translatedFormat('d M, H.i') }}</div>
                         </td>
-                        <td>{{ $order->user->name ?? 'Akun dihapus' }}</td>
+                        <td>{{ $order->user->name ?? 'Tamu' }}</td>
                         <td>
                             <ul class="list-unstyled mb-0 small">
                                 @foreach ($order->items as $item)
@@ -37,16 +37,22 @@
                             @endif
                         </td>
                         <td class="small">
-                            @if ($order->order_type === 'dine_in')
-                                <i class="bi bi-shop" aria-hidden="true"></i> Meja <strong>{{ $order->table_number }}</strong>
+                            @if ($order->table_number)
+                                <strong class="fs-5 angka">{{ $order->table_number }}</strong>
                             @else
                                 <i class="bi bi-bicycle" aria-hidden="true"></i> Diantar<br>
                                 <span class="teks-lembut">{{ $order->delivery_address }}</span>
                             @endif
                         </td>
-                        <td class="kanan harga fw-bold">Rp {{ number_format($order->total_price, 0, ',', '.') }}</td>
+                        <td class="kanan">
+                            <div class="harga fw-bold">Rp {{ number_format($order->total_price, 0, ',', '.') }}</div>
+                            @if ($order->discount)
+                                <div class="small teks-lembut">potongan Rp {{ number_format($order->discount, 0, ',', '.') }}{{ $order->promo_code ? ' · '.$order->promo_code : '' }}</div>
+                            @endif
+                        </td>
                         <td>
                             <div class="mb-2">@include('components.status', ['status' => $order->status])</div>
+                            @unless ($order->status === 'cancelled')
                             <form action="{{ route('admin.orders.update_status', $order) }}" method="POST" class="d-flex gap-2">
                                 @csrf
                                 @method('PATCH')
@@ -58,6 +64,7 @@
                                 </select>
                                 <button type="submit" class="tombol tombol-kecil tombol-toska">Simpan</button>
                             </form>
+                            @endunless
                         </td>
                     </tr>
                 @empty

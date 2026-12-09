@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Menu;
 use App\Models\Order;
+use App\Models\Promo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -16,18 +17,19 @@ class CoffeeShopTest extends TestCase
 
     public function test_public_pages_render(): void
     {
-        foreach (['/', '/menu', '/reservasi', '/kontak', '/order/form', '/login', '/register'] as $url) {
+        foreach (['/', '/menu', '/kontak', '/order/form', '/pesanan', '/login', '/register'] as $url) {
             $this->get($url)->assertOk();
         }
-        foreach (['/home', '/about', '/contact', '/reservation'] as $old) {
+        foreach (['/home', '/about', '/contact', '/orders'] as $old) {
             $this->get($old)->assertRedirect();
         }
+        $this->get('/reservasi')->assertNotFound();
 
-        $this->get('/')->assertSee('Menu Andalan')->assertSee('Caramel Latte');
-        $this->get('/menu')->assertSee('Artisan Cold Brew')->assertSee('Earl Grey Tea');
+        $this->get('/')->assertSee('Menu Andalan')->assertSee('Cara pesan');
+        $this->get('/menu')->assertSee('Artisan Cold Brew')->assertSee('Member Rp 50.000');
     }
 
-    public function test_register_and_login_with_email(): void
+    public function test_register_gives_signup_points_and_login_uses_email(): void
     {
         $this->post('/register', [
             'name' => 'Budi',
@@ -38,7 +40,7 @@ class CoffeeShopTest extends TestCase
             'terms' => 'on',
         ])->assertRedirect('/menu');
 
-        $this->assertAuthenticated();
+        $this->assertSame(config('cafe.points.signup_bonus'), User::where('email', 'budi@example.com')->value('points'));
         $this->post('/logout');
 
         $this->post('/login', ['email' => 'budi@example.com', 'password' => 'rahasia123'])
@@ -49,6 +51,92 @@ class CoffeeShopTest extends TestCase
             ->assertRedirect(route('admin.dashboard'));
     }
 
+    public function test_guest_orders_from_table_qr_without_login(): void
+    {
+        $menu = Menu::where('name', 'Artisan Cold Brew')->sole();
+
+        $this->get('/meja/99')->assertNotFound();
+        $this->get('/meja/5')->assertRedirect(route('menu.index'));
+        $this->assertSame(5, session('meja'));
+        $this->get('/menu')->assertSee('Kamu di Meja 5');
+
+        $this->post(route('cart.add', $menu->id));
+        $this->post(route('cart.add', $menu->id));
+        $this->post(route('cart.add', $menu->id));
+        $this->post(route('cart.decrease', $menu->id));
+        $this->assertSame(2, session("keranjang.{$menu->id}"));
+        $this->get('/order/form')->assertOk()->assertSee($menu->name)->assertSee('value="5"', false);
+
+        $menu->update(['price' => 40000]); // harga berubah setelah masuk keranjang
+
+        // Tamu tidak dapat harga member maupun promo.
+        $response = $this->post('/order/store', ['table_number' => 5, 'promo' => 'NGOPIPAGI']);
+        $order = Order::with('items')->sole();
+        $response->assertRedirect(route('order.show', $order));
+
+        $this->assertNull($order->user_id);
+        $this->assertSame(80000, $order->total_price);
+        $this->assertSame(0, $order->discount);
+        $this->assertEmpty(session('keranjang'));
+
+        $this->get(route('order.show', $order))->assertOk()->assertSee($order->order_number)->assertSee('http-equiv="refresh"', false);
+        $this->get('/pesanan')->assertSee($order->order_number);
+
+        $this->post('/order/store', ['table_number' => 5])->assertSessionHas('error');
+        $this->post(route('cart.add', $menu->id));
+        $this->post('/order/store', ['table_number' => 99])->assertSessionHasErrors('table_number');
+    }
+
+    public function test_member_gets_member_price_promo_and_points(): void
+    {
+        $member = User::where('is_admin', false)->first();
+        $member->forceFill(['points' => 30])->save();
+        $menu = Menu::where('name', 'Artisan Cold Brew')->sole(); // harga 55.000, member 50.000
+
+        $this->actingAs($member)->post(route('cart.add', $menu->id));
+        $this->post(route('cart.add', $menu->id));
+
+        $this->get('/order/form?promo=SALAH')->assertSee('Kode promo tidak berlaku.');
+        $this->post('/order/store', ['table_number' => 3, 'promo' => 'SALAH'])->assertSessionHasErrors('promo');
+
+        $this->post('/order/store', ['table_number' => 3, 'promo' => 'ngopipagi', 'poin' => 1]);
+
+        // 2 × 50.000 = 100.000; promo 10% = 10.000; 30 poin = 3.000.
+        $order = Order::sole();
+        $this->assertSame(87000, $order->total_price);
+        $this->assertSame(13000, $order->discount);
+        $this->assertSame('NGOPIPAGI', $order->promo_code);
+        $this->assertSame(30, $order->points_used);
+        $this->assertSame(0, $member->fresh()->points);
+
+        $order->setStatus('completed');
+        $this->assertSame(8, $order->points_earned);
+        $this->assertSame(8, $member->fresh()->points);
+
+        // Batal setelah selesai: poin hasil ditarik, poin terpakai dikembalikan.
+        $order->setStatus('cancelled');
+        $this->assertSame(30, $member->fresh()->points);
+    }
+
+    public function test_cancelled_order_is_final(): void
+    {
+        $admin = User::where('is_admin', true)->first();
+        $member = User::where('is_admin', false)->first();
+        $member->forceFill(['points' => 10])->save();
+        $order = Order::create([
+            'user_id' => $member->id, 'order_number' => 'ORD-TEST', 'order_type' => 'dine_in', 'table_number' => 1,
+            'total_price' => 20000, 'points_used' => 10, 'status' => 'pending',
+        ]);
+        $member->forceFill(['points' => 0])->save();
+
+        $this->actingAs($admin)->patch(route('admin.orders.update_status', $order), ['status' => 'cancelled']);
+        $this->assertSame(10, $member->fresh()->points);
+
+        $this->patch(route('admin.orders.update_status', $order), ['status' => 'completed'])->assertSessionHas('error');
+        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertSame(10, $member->fresh()->points);
+    }
+
     public function test_admin_area_is_only_for_admins(): void
     {
         $customer = User::where('is_admin', false)->first();
@@ -57,79 +145,48 @@ class CoffeeShopTest extends TestCase
         $this->get('/admin/dashboard')->assertRedirect('/login');
         $this->actingAs($customer)->get('/admin/dashboard')->assertForbidden();
 
-        foreach (['/admin/dashboard', '/admin/menus', '/admin/menus/create', '/admin/orders', '/admin/reservations', '/admin/contacts'] as $url) {
+        foreach (['/admin/dashboard', '/admin/menus', '/admin/menus/create', '/admin/orders', '/admin/promos', '/admin/qr-meja', '/admin/contacts'] as $url) {
             $this->actingAs($admin)->get($url)->assertOk();
         }
+        $this->get('/admin/qr-meja')->assertSee(route('table.scan', config('cafe.tables')));
     }
 
-    public function test_checkout_uses_database_prices_and_clears_cart(): void
-    {
-        $customer = User::where('is_admin', false)->first();
-        $menu = Menu::first();
-
-        $this->actingAs($customer)->post(route('cart.add', $menu->id));
-        $this->post(route('cart.add', $menu->id));
-        $this->post(route('cart.add', $menu->id));
-        $this->post(route('cart.decrease', $menu->id));
-        $this->assertSame(2, session("cart.{$menu->id}.quantity"));
-        $this->get('/order/form')->assertOk()->assertSee($menu->name);
-
-        $menu->update(['price' => 10000]); // harga berubah setelah masuk keranjang
-
-        $this->post('/order/store', ['order_type' => 'online', 'delivery_address' => 'Jl. Kopi 1'])
-            ->assertRedirect(route('order.history'));
-
-        $order = Order::with('items')->sole();
-        $this->assertSame(2 * 10000 + Order::DELIVERY_FEE, $order->total_price);
-        $this->assertSame(10000, $order->items->first()->price);
-        $this->assertNull($order->table_number);
-        $this->assertEmpty(session('cart'));
-
-        $this->get('/orders')->assertOk()->assertSee($order->order_number);
-
-        $this->post('/order/store', ['order_type' => 'dine_in', 'table_number' => '5'])
-            ->assertSessionHas('error');
-    }
-
-    public function test_admin_can_manage_menus(): void
+    public function test_admin_can_manage_menus_and_promos(): void
     {
         $admin = User::where('is_admin', true)->first();
         $this->actingAs($admin);
 
-        $this->post('/admin/menus', ['name' => 'Kopi Susu', 'category' => 'coffee', 'price' => 20000, 'is_new' => '1'])
+        $this->post('/admin/menus', ['name' => 'Kopi Susu', 'category' => 'coffee', 'price' => 20000, 'member_price' => 18000, 'is_new' => '1'])
             ->assertRedirect(route('admin.menus.index'));
         $menu = Menu::where('name', 'Kopi Susu')->sole();
         $this->assertTrue($menu->is_new);
+        $this->assertSame(18000, $menu->member_price);
 
-        $this->get(route('admin.menus.edit', $menu))->assertOk()->assertSee('Kopi Susu');
+        $this->put(route('admin.menus.update', $menu), ['name' => 'Kopi Susu', 'category' => 'coffee', 'price' => 20000, 'member_price' => 25000])
+            ->assertSessionHasErrors('member_price');
 
-        $this->put(route('admin.menus.update', $menu), ['name' => 'Kopi Susu Aren', 'category' => 'coffee', 'price' => 22000])
+        $this->put(route('admin.menus.update', $menu), ['name' => 'Kopi Susu Aren', 'category' => 'coffee', 'price' => 22000, 'member_price' => ''])
             ->assertRedirect(route('admin.menus.index'));
-        $this->assertSame(22000, $menu->fresh()->price);
-        $this->assertFalse($menu->fresh()->is_new);
+        $this->assertNull($menu->fresh()->member_price);
 
         $this->delete(route('admin.menus.destroy', $menu))->assertRedirect(route('admin.menus.index'));
         $this->assertModelMissing($menu);
+
+        $this->post('/admin/promos', ['code' => 'hemat20', 'percent' => 20])->assertRedirect();
+        $promo = Promo::where('code', 'HEMAT20')->sole();
+        $this->patch(route('admin.promos.update', $promo));
+        $this->assertFalse($promo->fresh()->is_active);
+        $this->assertNull(Promo::findActive('hemat20'));
+        $this->delete(route('admin.promos.destroy', $promo));
+        $this->assertModelMissing($promo);
     }
 
-    public function test_reservation_and_contact_are_saved(): void
+    public function test_contact_message_is_saved(): void
     {
-        $this->post('/reservasi', [
-            'nama' => 'Sari', 'email' => 'sari@example.com', 'telepon' => '0812',
-            'tanggal' => now()->addDay()->toDateString(), 'jam' => '19:00', 'jumlah_orang' => 4,
-        ])->assertRedirect(route('reservation'))->assertSessionHas('success');
-
-        $this->post('/reservasi', [
-            'nama' => 'Sari', 'email' => 'sari@example.com', 'telepon' => '0812',
-            'tanggal' => now()->subDay()->toDateString(), 'jam' => '23:00', 'jumlah_orang' => 4,
-        ])->assertSessionHasErrors(['tanggal', 'jam']);
-        $this->assertSame('Tanggal reservasi tidak boleh sebelum hari ini.', session('errors')->first('tanggal'));
-
         $this->post('/kontak', ['nama' => 'Sari', 'email' => 'sari@example.com', 'pesan' => 'Halo'])
             ->assertRedirect(route('contact'));
 
         $admin = User::where('is_admin', true)->first();
-        $this->actingAs($admin)->get('/admin/reservations')->assertSee('Sari');
-        $this->get('/admin/contacts')->assertSee('Halo');
+        $this->actingAs($admin)->get('/admin/contacts')->assertSee('Halo');
     }
 }

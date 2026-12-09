@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Promo;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -12,5 +13,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             MenuSeeder::class,
         ]);
+
+        Promo::create(['code' => 'NGOPIPAGI', 'percent' => 10]);
     }
 }

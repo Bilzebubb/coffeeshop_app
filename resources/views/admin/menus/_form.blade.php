@@ -30,6 +30,14 @@
             </div>
 
             <div class="col-md-4">
+                <label for="member_price" class="label">Harga Member (Rp)</label>
+                <input type="number" id="member_price" name="member_price" value="{{ old('member_price', $menu->member_price) }}" min="0" step="500"
+                       class="isian @error('member_price') is-invalid @enderror">
+                <div class="bantuan">Kosongkan jika sama dengan harga biasa.</div>
+                @error('member_price') <div class="pesan-salah">{{ $message }}</div> @enderror
+            </div>
+
+            <div class="col-md-4">
                 <label for="calories" class="label">Kalori</label>
                 <input type="number" id="calories" name="calories" value="{{ old('calories', $menu->calories) }}" min="0"
                        class="isian @error('calories') is-invalid @enderror">

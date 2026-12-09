@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\Reservation;
+use App\Models\User;
 
 class DashboardController extends Controller
 {
@@ -14,7 +14,7 @@ class DashboardController extends Controller
             'totalRevenue' => Order::where('status', 'completed')->sum('total_price'),
             'totalOrders' => Order::count(),
             'activeOrders' => Order::whereIn('status', ['pending', 'processing'])->count(),
-            'upcomingReservations' => Reservation::whereDate('tanggal', '>=', today())->count(),
+            'totalMembers' => User::where('is_admin', false)->count(),
             'recentOrders' => Order::with('user')->latest()->take(5)->get(),
         ]);
     }

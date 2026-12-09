@@ -8,8 +8,8 @@ web
 
 ## Users
 
-- **Pelanggan:** orang yang mau ngopi di Cafein Holic. Mereka melihat menu, memesan untuk makan di tempat (isi nomor meja) atau diantar (isi alamat), memesan meja, dan mengecek status pesanan. Sebagian besar membuka web dari HP, sering sambil duduk di meja kedai.
-- **Admin / staf kedai:** mengelola menu (tambah, edit, hapus, foto), memproses pesanan masuk (pending → diproses → selesai/batal), dan melihat reservasi serta pesan kontak.
+- **Pelanggan:** orang yang mau ngopi di Cafein Holic. Mereka scan QR di meja, memilih menu, mengirim pesanan (tanpa login), dan memantau statusnya. Yang login (member) dapat poin, harga member, dan kode promo. Sebagian besar membuka web dari HP, sering sambil duduk di meja kedai.
+- **Admin / staf kedai:** mengelola menu (tambah, edit, hapus, foto), memproses pesanan masuk (pending → diproses → selesai/batal), mengelola kode promo, mencetak QR meja, dan membaca pesan kontak.
 
 ## Product Purpose
 
@@ -17,20 +17,21 @@ Web pemesanan untuk satu kedai kopi: pelanggan bisa pesan tanpa antre ke kasir, 
 
 ## Positioning
 
-Satu web yang melayani dua cara memesan, makan di tempat dan antar, dengan alur checkout yang sama, ditambah reservasi meja.
+Pesan dari meja lewat QR, tanpa antre dan tanpa wajib daftar. Daftar jadi member memberi alasan untuk kembali: poin, harga member, promo.
 
 ## Operating Context
 
 - Proyek tugas/portofolio dengan kedai fiktif. Data contoh (menu, harga, alamat) boleh dipakai, tapi tanpa klaim berlebihan.
 - Bahasa antarmuka: Bahasa Indonesia. Mata uang: Rupiah (Rp 25.000).
-- Ongkos kirim tetap Rp 15.000 (`Order::DELIVERY_FEE`).
+- Hanya makan di tempat; tidak ada pesan antar dan reservasi.
+- Poin (`config/cafe.php`): 1 poin tiap Rp 10.000 dihitung saat pesanan Selesai, 1 poin = potongan Rp 100, bonus daftar 50 poin.
 
 ## Capabilities and Constraints
 
 - Laravel 12, Blade, Bootstrap 5 dan Bootstrap Icons dari CDN, CSS/JS di `public/`. Tanpa build step Vite.
 - Kategori menu: kopi, teh.
-- Login memakai email (laravel/ui). Keranjang disimpan di session; checkout wajib login.
-- Reservasi dan pesan kontak disimpan ke database dan bisa dilihat admin.
+- Login memakai email (laravel/ui). Keranjang disimpan di session; tamu boleh memesan, nomor meja terisi dari QR `/meja/{nomor}`.
+- Pesan kontak disimpan ke database dan bisa dilihat admin.
 - Belum ada: pembayaran online, lupa password, halaman syarat & ketentuan.
 
 ## Brand Commitments

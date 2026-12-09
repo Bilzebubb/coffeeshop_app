@@ -30,11 +30,11 @@
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a href="{{ route('admin.reservations.index') }}" class="panel panel-tepi di-kertas d-block text-decoration-none text-reset h-100">
-            <div class="fw-bold">Reservasi mendatang</div>
-            <div class="angka-besar">{{ $upcomingReservations }}</div>
-            <div class="small teks-lembut">mulai hari ini</div>
-        </a>
+        <div class="panel panel-tepi di-kertas h-100">
+            <div class="fw-bold">Member</div>
+            <div class="angka-besar">{{ $totalMembers }}</div>
+            <div class="small teks-lembut">akun pelanggan terdaftar</div>
+        </div>
     </div>
 </div>
 
@@ -46,14 +46,14 @@
     <div class="table-responsive">
         <table class="tabel">
             <thead>
-                <tr><th>No. struk</th><th>Pelanggan</th><th>Cara pesan</th><th class="kanan">Total</th><th>Status</th></tr>
+                <tr><th>No. struk</th><th>Pelanggan</th><th>Meja</th><th class="kanan">Total</th><th>Status</th></tr>
             </thead>
             <tbody>
                 @forelse ($recentOrders as $order)
                     <tr>
                         <td class="fw-bold angka">{{ $order->order_number }}</td>
-                        <td>{{ $order->user->name ?? 'Akun dihapus' }}</td>
-                        <td>{{ App\Models\Order::TYPE_LABELS[$order->order_type] }}</td>
+                        <td>{{ $order->user->name ?? 'Tamu' }}</td>
+                        <td class="angka">{{ $order->table_number ?? '–' }}</td>
                         <td class="kanan harga fw-bold">Rp {{ number_format($order->total_price, 0, ',', '.') }}</td>
                         <td>@include('components.status', ['status' => $order->status])</td>
                     </tr>

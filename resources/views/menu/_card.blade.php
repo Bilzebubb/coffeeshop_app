@@ -1,4 +1,4 @@
-@php $qty = session("cart.{$item->id}.quantity", 0); @endphp
+@php $qty = session("keranjang.{$item->id}", 0); @endphp
 <div class="col-sm-6 col-lg-4">
     <article class="kartu-menu" id="menu-{{ $item->id }}">
         @if ($item->image_url)
@@ -18,7 +18,7 @@
             <p class="desk">{{ Str::limit($item->description, 90) }}</p>
 
             <div class="kaki">
-                <span class="harga">Rp {{ number_format($item->price, 0, ',', '.') }}</span>
+                @include('components.harga')
                 @if ($qty > 0)
                     <div class="d-flex align-items-center gap-2" aria-label="Jumlah {{ $item->name }} di keranjang">
                         <form action="{{ route('cart.decrease', $item->id) }}" method="POST" class="m-0">

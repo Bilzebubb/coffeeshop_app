@@ -18,6 +18,7 @@ class StoreMenuRequest extends FormRequest
             'name' => 'required|string|max:255',
             'category' => 'required|in:coffee,tea',
             'price' => 'required|integer|min:0',
+            'member_price' => 'nullable|integer|min:0|lt:price',
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'calories' => 'nullable|integer|min:0',

@@ -2,84 +2,114 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Menu;
 use App\Models\Order;
+use App\Models\User;
+use App\Support\Checkout;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
-    public function index()
+    // QR di tiap meja mengarah ke sini: nomor meja diingat, lalu pelanggan memilih menu.
+    public function table(int $nomor)
     {
-        $orders = Order::where('user_id', Auth::id())
-            ->with('items.menu')
-            ->latest()
-            ->get();
+        abort_unless($nomor >= 1 && $nomor <= config('cafe.tables'), 404);
+        session(['meja' => $nomor]);
 
-        return view('order.index', compact('orders'));
+        return redirect()->route('menu.index')->with('success', "Kamu di meja {$nomor}. Silakan pilih menu.");
     }
 
-    public function form()
+    public function form(Request $request)
     {
-        // Tamu boleh melihat keranjang; setelah login dikembalikan ke sini.
+        // Tamu yang memilih masuk/daftar dari sini dikembalikan ke keranjang.
         if (Auth::guest()) {
             session(['url.intended' => route('order.form')]);
         }
 
-        return view('order.form', ['deliveryFee' => Order::DELIVERY_FEE]);
+        $checkout = new Checkout(session('keranjang', []), $request->user(), $request->query('promo'), $request->boolean('poin'));
+
+        // Menu yang sudah dihapus admin dibuang dari keranjang, agar pesanan tetap bisa dikirim.
+        if ($checkout->missing) {
+            session(['keranjang' => $checkout->lines->mapWithKeys(fn ($l) => [$l->menu->id => $l->qty])->all()]);
+        }
+
+        return view('order.form', compact('checkout'));
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'order_type' => 'required|in:dine_in,online',
-            'table_number' => 'required_if:order_type,dine_in|nullable|string|max:10',
-            'delivery_address' => 'required_if:order_type,online|nullable|string|max:500',
+            'table_number' => 'required|integer|between:1,'.config('cafe.tables'),
             'notes' => 'nullable|string|max:500',
+            'promo' => 'nullable|string|max:30',
+            'poin' => 'boolean',
         ]);
 
-        $cart = session('cart', []);
+        $cart = session('keranjang', []);
         if (empty($cart)) {
-            return back()->with('error', 'Keranjang belanja kosong!');
+            return redirect()->route('menu.index')->with('error', 'Keranjangmu masih kosong.');
         }
 
-        // Harga diambil ulang dari database, bukan dari session, agar selalu harga terbaru.
-        $menus = Menu::whereIn('id', array_keys($cart))->get()->keyBy('id');
-        if ($menus->count() !== count($cart)) {
-            return back()->with('error', 'Ada menu di keranjang yang sudah tidak tersedia. Silakan cek kembali.');
-        }
+        $order = DB::transaction(function () use ($request, $validated, $cart) {
+            // Kunci baris member agar poin tidak terpakai dua kali oleh dua pesanan bersamaan.
+            $user = $request->user() ? User::lockForUpdate()->find($request->user()->id) : null;
+            $checkout = new Checkout($cart, $user, $validated['promo'] ?? null, $request->boolean('poin'));
 
-        $isOnline = $validated['order_type'] === 'online';
-        $subtotal = collect($cart)->map(fn ($item, $id) => $menus[$id]->price * $item['quantity'])->sum();
+            if ($checkout->missing) {
+                throw ValidationException::withMessages(['keranjang' => 'Ada menu di keranjang yang sudah tidak tersedia. Cek lagi keranjangmu.']);
+            }
+            if ($checkout->promoInvalid) {
+                throw ValidationException::withMessages(['promo' => 'Kode promo tidak berlaku.']);
+            }
 
-        $order = DB::transaction(function () use ($validated, $cart, $menus, $isOnline, $subtotal) {
             $order = Order::create([
-                'user_id' => Auth::id(),
+                'user_id' => $user?->id,
                 'order_number' => 'ORD-'.date('Ymd').'-'.strtoupper(Str::random(6)),
-                'order_type' => $validated['order_type'],
-                'table_number' => $isOnline ? null : $validated['table_number'],
-                'delivery_address' => $isOnline ? $validated['delivery_address'] : null,
-                'total_price' => $subtotal + ($isOnline ? Order::DELIVERY_FEE : 0),
+                'order_type' => 'dine_in',
+                'table_number' => $validated['table_number'],
+                'total_price' => $checkout->total,
+                'promo_code' => $checkout->promo?->code,
+                'discount' => $checkout->promoDiscount + $checkout->pointsDiscount,
+                'points_used' => $checkout->pointsUsed,
                 'status' => 'pending',
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            foreach ($cart as $id => $item) {
-                $order->items()->create([
-                    'menu_id' => $id,
-                    'quantity' => $item['quantity'],
-                    'price' => $menus[$id]->price,
-                ]);
+            foreach ($checkout->lines as $line) {
+                $order->items()->create(['menu_id' => $line->menu->id, 'quantity' => $line->qty, 'price' => $line->price]);
             }
+
+            $user?->decrement('points', $checkout->pointsUsed);
 
             return $order;
         });
 
-        session()->forget('cart');
+        session()->forget('keranjang');
+        if (! $order->user_id) {
+            session()->push('pesanan_tamu', $order->id);
+        }
 
-        return redirect()->route('order.history')
-            ->with('success', 'Pesanan berhasil dibuat! Nomor struk: '.$order->order_number);
+        return redirect()->route('order.show', $order)->with('success', 'Pesanan terkirim ke dapur.');
+    }
+
+    // shortcut: siapa pun yang tahu nomor struk (acak 6 karakter) bisa melihat statusnya; cukup untuk demo, tambah token bila perlu privasi lebih.
+    public function show(Order $order)
+    {
+        return view('order.show', ['order' => $order->load('items.menu')]);
+    }
+
+    public function index(Request $request)
+    {
+        $orders = Order::with('items.menu')
+            ->when($request->user(),
+                fn ($q, $user) => $q->where('user_id', $user->id),
+                fn ($q) => $q->whereIn('id', session('pesanan_tamu', [])))
+            ->latest()
+            ->get();
+
+        return view('order.index', compact('orders'));
     }
 }
